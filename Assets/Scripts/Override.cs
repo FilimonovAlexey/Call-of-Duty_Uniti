@@ -54,6 +54,12 @@ public partial class Operation
                 closest=dist;target=enemy;
             }
         }
+        Guard sentry=null;
+        foreach(var g in patrols){
+            if(g.life<=0)continue;
+            float d=(g.Center-pos).magnitude;
+            if(d<closest&&!Physics.Linecast(pos,g.Center,Walls)){closest=d;sentry=g;target=null;}
+        }
         var follow=Eye+Quaternion.Euler(0,yaw,0)*V(-2.52f,1.73f,1.8f);
         var delta=follow-pos;
         if(Physics.SphereCast(pos,.42f,delta.normalized,out var obstruction,Min(delta.magnitude,1.3f),Walls)){
@@ -62,13 +68,14 @@ public partial class Operation
         }
         var shift=Vector3.ClampMagnitude(delta,Dt*(delta.magnitude>7?8.3f:3.7f));
         if(!Physics.SphereCast(pos,.42f,shift.normalized,out _,shift.magnitude+.05f,Walls))obj.position+=shift;
-        var direction=target!=null?target.t.position-pos:Face;
+        var aimAt=target!=null?target.t.position:sentry!=null?sentry.Center:pos+Face;
+        var direction=aimAt-pos;
         obj.rotation=Quaternion.Slerp(obj.rotation,Quaternion.LookRotation(direction),Dt*11);
         drone.delay-=Dt;
-        if(target==null||drone.delay>0)return;
+        if((target==null&&sentry==null)||drone.delay>0)return;
         drone.delay=.54f;
-        Trace(obj.TransformPoint(0,0,.53f),target.t.position,new Color(.12f,1.8f,2.3f),.044f,.14f);
-        At("shot1",pos,.27f,1.57f);Burst(target.t.position,Color.cyan,7);
-        Damage(target,32);
+        Trace(obj.TransformPoint(0,0,.53f),aimAt,new Color(.12f,1.8f,2.3f),.044f,.14f);
+        At("shot1",pos,.27f,1.57f);Burst(aimAt,Color.cyan,7);
+        if(target!=null)Damage(target,32);else Wound(sentry,27);
     }
 }

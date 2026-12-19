@@ -30,6 +30,7 @@ public partial class Operation
         rotor.transform.position=helicopter.position;
         float a=0;
         if(mode==Mode.Live)foreach(var d in swarm)if(d.hp>0&&d.alert&&Vector3.Distance(Eye,d.t.position)<26)a=1;
+        if(mode==Mode.Live)foreach(var g in patrols)if(g.life>0&&g.seen)a=1;
         pressure=Damp(pressure,Defending?1:a,1.5f);
         music.volume=Damp(music.volume,mode==Mode.Brief?.49f:mode==Mode.Clear?.58f:.29f,2);
         drums.volume=.27f*pressure;rotor.volume=mode==Mode.Brief?.3f:.68f;

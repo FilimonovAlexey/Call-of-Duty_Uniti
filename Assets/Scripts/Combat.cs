@@ -41,7 +41,7 @@ public partial class Operation
         d.t.gameObject.SetActive(false);
         Destroy(d.t.gameObject,.18f);
         Boom(p,d.heavy?2:1);
-        if(d.guardian)Radio("Площадка свободна. К центру посадочного круга!");
+        if(d.guardian)Radio("Дрон сбит. Прикрой посадку в центре круга!");
     }
     void TickCombat()
     {
@@ -140,6 +140,7 @@ public partial class Operation
     void Wave(Vector3 point,float radius,float duration,bool dmg){
         foreach(var d in swarm){
             if(d==linked||d.hp<=0||Vector3.Distance(point,d.t.position)>radius)continue;
+            if(dmg&&Physics.Linecast(point,d.t.position,Walls))continue;
             d.stun=d.heavy?duration*.62f:duration;
             d.alert=true;
             Burst(d.t.position,Color.cyan,14);
@@ -168,6 +169,13 @@ public partial class Operation
     }
     void Blast(Vector3 p,float radius){
         Boom(p,2);
+        Noise(p,42);
+        foreach(var g in patrols){
+            if(g.life<=0)continue;
+            float r=Vector3.Distance(p,g.Center);
+            if(r>radius||Physics.Linecast(p,g.Center,Walls))continue;
+            Wound(g,Lerp(222,48,r/radius));killMark=g.life<=0;weakMark=false;mark=.21f;
+        }
         foreach(var d in swarm){
             if(d==linked||d.hp<=0)continue;
             float r=Vector3.Distance(p,d.t.position);
@@ -193,7 +201,7 @@ public partial class Operation
             v-=up*14*Dt;
             if(Physics.SphereCast(p,.084f,v.normalized,out var hit,v.magnitude*Dt+.01f,Targets)){
                 p=hit.point+hit.normal*.105f;
-                if(hit.transform.gameObject.layer==11)break;
+                if(hit.transform.gameObject.layer==11||hit.transform.gameObject.layer==12)break;
                 if(v.magnitude>2)At("impactPlate_light_003",p,.55f,1.26f);
                 v=Vector3.Reflect(v,hit.normal)*.44f;
             }else p+=v*Dt;

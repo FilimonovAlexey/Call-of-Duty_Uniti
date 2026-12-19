@@ -6,6 +6,9 @@
 *.py text eol=lf
 *.blend binary
 *.meshdata binary
+*.rig binary
+*.glb binary
+*.anim text eol=lf
 *.hdr binary
 *.jpg binary
 *.png binary

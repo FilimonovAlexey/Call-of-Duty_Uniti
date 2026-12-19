@@ -38,8 +38,11 @@ public partial class Operation
         Application.targetFrameRate=90;
         Random.InitState(97);
         yield return new WaitForSecondsRealtime(1.3f);
-        yield return Capture("01-Menu");
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")<0)yield return Capture("01-Menu");
         Veteran=false;NewRun();
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")>=0){
+            yield return InspectGear();Application.Quit();yield break;
+        }
         yield return new WaitForSecondsRealtime(.45f);
         yield return Capture("02-Deck");
         autoAim=true;autoPitch=-5;autoYaw=-3;
@@ -81,7 +84,7 @@ public partial class Operation
         yield return null;autoThrow=false;
         bool restored=false,linkShot=false;
         bool[] snapped=new bool[6];
-        while(Time.realtimeSinceStartup-start<84&&mode==Mode.Live){
+        while(Time.realtimeSinceStartup-start<120&&mode==Mode.Live){
             frame++;
             if(frame%160==0)Debug.Log($"ROUTE {n} {Location}  {kills} kills  {rounds}/{reserve} ammo  {flags} flags  {download} signal  {hp} hp");
             if(!restored&&flags==(reverse?2:1)){
@@ -96,7 +99,19 @@ public partial class Operation
             autoInteract=wait&&near>=0&&near<3;
             autoJump=to.magnitude>1&&player.velocity.sqrMagnitude<2&&frame%30==0&&nearest==null;autoSprint=true;autoFire=autoAim=autoPulse=false;
             Vector3 gaze=to;
-            if(nearest!=null){
+            Vector3 man=Vector3.zero;
+            float nearSoldier=33;
+            foreach(var g in patrols){
+                if(g.life<=0)continue;
+                Vector3 center=g.Center;
+                if(Physics.Linecast(Eye,center,Walls))center=g.head.position+up*.12f;
+                float range=(center-Eye).magnitude;
+                if(range>=nearSoldier||Physics.Linecast(Eye,center,Walls))continue;
+                nearSoldier=range;man=center-Eye;
+            }
+            if(man!=Vector3.zero&&(nearest==null||captured>0&&nearSoldier<Vector3.Distance(Eye,nearest.t.position))){
+                gaze=man;autoAim=autoFire=true;autoSprint=false;autoJump=false;
+            }else if(nearest!=null){
                 gaze=nearest.t.position-Eye;autoAim=autoFire=true;autoSprint=false;autoPulse=gaze.magnitude<14;
                 if(n==0&&emp<=0&&gaze.magnitude>=14){autoFire=autoAim=false;autoSprint=true;}
                 if(captured==0&&!nearest.heavy&&n<4&&(nearest.stun>.83f||emp<=0&&gaze.magnitude<14)){
@@ -116,10 +131,57 @@ public partial class Operation
             }
             yield return null;
         }
-        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured}");
+        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured} soldiers={personnel} covers={coverMoves} radio={radioCalls} flanks={flanks} intercepted={ambushed}");
         yield return new WaitForSecondsRealtime(1.7f);yield return Capture("12-Final");
         yield return new WaitForSecondsRealtime(.34f);
         Application.Quit();
+    }
+
+    IEnumerator InspectGear(){
+        shotsPath=Directory.GetParent(Application.dataPath).Parent.FullName+"/Shots/Gear/";
+        Directory.CreateDirectory(shotsPath);
+        foreach(var d in swarm)Destroy(d.t.gameObject);
+        swarm.Clear();ClearSquad();
+        Sentry(Role.Rifle,0,1);Sentry(Role.Heavy,-3,3);Sentry(Role.Marksman,3,3);
+        grace=55;
+        autoPitch=4;
+        yield return new WaitForSeconds(.17f);
+        yield return Capture("01-Squad");
+        yield return new WaitForSeconds(1.1f);
+        yield return Capture("02-Contact");
+        ClearSquad();autoPitch=2;noticeTime=0;
+        int mask=0;
+        for(int i=0;i<4;i++){
+            if(i!=0)ChangeTo(i);
+            yield return new WaitForSeconds(.56f);
+            yield return Capture("Kit"+i);
+            autoAim=true;yield return new WaitForSeconds(.35f);
+            yield return Capture("ADS"+i);
+            autoFire=true;yield return null;yield return null;autoFire=autoAim=false;
+            yield return new WaitForSeconds(current.delay+.13f);
+            if(rounds<current.capacity&&slot==i)mask|=1<<i;
+            autoReload=true;yield return null;yield return null;autoReload=false;
+            yield return new WaitForSeconds(current.change*.33f);yield return Capture("Reload"+i);
+            yield return new WaitForSeconds(current.change*.85f);
+            if(rounds==current.capacity&&slot==i)mask|=16<<i;
+        }
+        ChangeTo(0);yield return new WaitForSeconds(.55f);
+        grip=magnify=quiet=true;Fittings();autoPitch=0;
+        yield return new WaitForSeconds(.32f);yield return Capture("Custom");
+        autoAim=true;yield return new WaitForSeconds(.42f);yield return Capture("Lens");
+        autoAim=false;rounds=1;autoFire=true;yield return null;yield return null;autoFire=false;
+        yield return new WaitForSeconds(1.83f);yield return Capture("Empty");
+        yield return new WaitForSeconds(.6f);
+        bool full=rounds==current.capacity;
+        ResetPilot(V(-2,.03f,8.13f),0);yield return new WaitForSeconds(.12f);
+        bool vaulted=TryVault(Vector3.forward);yield return new WaitForSeconds(.56f);
+        Vector3 landing=Location;
+        bool climbed=vaulted&&landing.y>.7f;
+        autoSprint=true;autoMove=Vector2.up;yield return new WaitForSeconds(.31f);
+        yield return Capture("Sprint");
+        autoSprint=false;autoMove=Vector2.zero;
+        if(mask!=255||!full||!climbed||radioCalls==0||coverMoves==0)Debug.LogError("Equipment test failed");
+        Debug.Log($"GEAR mask={mask} bolt={full} vault={climbed} at={landing} contacts={radioCalls} reposition={coverMoves}");
     }
 }
 

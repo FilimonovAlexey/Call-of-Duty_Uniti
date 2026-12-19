@@ -13,15 +13,15 @@ public partial class Operation
     int rounds,reserve,grenades,ignoreMouse,stepIndex;
     bool crouch,killMark,weakMark;
     const int Walls=(1<<0)|(1<<9);
-    const int Targets=Walls|(1<<11);
-    const float Cycle=1.68f, EmpCycle=14;
+    const int Targets=Walls|(1<<11)|(1<<12);
+    const float EmpCycle=14;
     float Damp(float a,float b,float rate)=>Lerp(a,b,1-Exp(-rate*Dt));
     void InitPilot()
     {
         var obj=new GameObject("Operator"){layer=8};
         player=obj.AddComponent<CharacterController>();
         player.radius=.32f;player.height=1.81f;player.center=up*.91f;player.stepOffset=.36f;player.skinWidth=.035f;player.slopeLimit=48;
-        gun=view.transform.Find("K31");magazine=gun.Find("Magazine");arm=gun.Find("Gloves");bolt=gun.Find("Bolt");
+        gun=view.transform.Find("K31");InitLoadout();
         view.transform.SetParent(player.transform,true);
         muzzle=new GameObject("Muzzle glow").AddComponent<Light>();muzzle.type=LightType.Point;muzzle.range=4;
         muzzle.color=new Color(1,.49f,.14f);muzzle.intensity=0;
@@ -30,7 +30,7 @@ public partial class Operation
     {
         player.enabled=false;player.transform.position=p;player.enabled=true;
         yaw=heading;pitch=0;hp=100;eyeHeight=1.64f;
-        rounds=30;reserve=150;grenades=3;
+        ResetLoadout();grenades=3;
         grace=1.4f;stepIndex=0;velocity=Vector3.zero;crouch=false;
         hitTime=nextShot=reload=grenadeTime=emp=empFlash=mark=zoom=recoil=rifleKick=slide=slideLock=sprint=step=fall=0;
         muzzle.intensity=0;
@@ -39,16 +39,17 @@ public partial class Operation
     }
     void Pilot()
     {
+        attachment=Max(0,attachment-Dt);kickClock+=Dt;SelectGear();
         var delta=automatic||ignoreMouse>0||mouse==null?Vector2.zero:mouse.delta.ReadValue()*sensitivity;
         if(ignoreMouse>0)ignoreMouse--;
-        yaw+=Clamp(delta.x,-42,42)*(1-zoom*.47f);
-        pitch=Clamp(pitch-Clamp(delta.y,-42,42)*(1-zoom*.47f),-85,85);
+        yaw+=Clamp(delta.x,-42,42)*Lerp(1,SightFov/86f,zoom);
+        pitch=Clamp(pitch-Clamp(delta.y,-42,42)*Lerp(1,SightFov/86f,zoom),-85,85);
         if(automatic){yaw=autoYaw;pitch=autoPitch;}
         Vector2 move=automatic?autoMove:new Vector2((Held(Key.D)?1:0)-(Held(Key.A)?1:0),(Held(Key.W)?1:0)-(Held(Key.S)?1:0));
         var wish=Quaternion.Euler(0,yaw,0)*V(move.normalized.x,0,move.normalized.y)*Clamp01(move.magnitude);
         var fire=automatic?autoFire:mouse!=null&&mouse.leftButton.isPressed;
-        bool aim=(automatic?autoAim:mouse!=null&&mouse.rightButton.isPressed)&&reload<=0&&slide<=0&&grenadeTime<=0;
-        bool fast=(automatic?autoSprint:Held(Key.LeftShift))&&move.y>.3f&&!fire&&!aim&&reload<=0;
+        bool aim=(automatic?autoAim:mouse!=null&&mouse.rightButton.isPressed)&&reload<=0&&slide<=0&&grenadeTime<=0&&swap<=0&&climb<=0&&attachment<=0;
+        bool fast=(automatic?autoSprint:Held(Key.LeftShift))&&move.y>.3f&&!fire&&!aim&&reload<=0&&swap==0&&climb==0;
         bool low=!automatic&&(Held(Key.LeftCtrl)||Held(Key.C));
         slideLock-=Dt;
         if(slideLock<=0&&fast&&(Pressed(Key.LeftCtrl)||Pressed(Key.C))&&player.isGrounded&&!automatic){
@@ -66,9 +67,9 @@ public partial class Operation
         if(player.isGrounded){
             if(fall< -6.8f){Sound("footstep_concrete_003",.68f);rifleKick+=.41f;}
             fall=-2.4f;
-            if(!crouch&&(automatic?autoJump:Pressed(Key.Space)))fall=6.3f;
+            if(!crouch&&climb==0&&(automatic?autoJump:Pressed(Key.Space))&&!TryVault(wish))fall=6.3f;
         }else fall=Max(-32,fall-20*Dt);
-        player.Move((velocity+up*fall)*Dt);
+        if(climb>0)Vault();else player.Move((velocity+up*fall)*Dt);
         if(Location.y< -3)Hurt(200,Eye+up);
         float walk=player.isGrounded?Clamp01(velocity.magnitude/4):0;
         if(walk>.1f&&slide<=0){
@@ -86,78 +87,77 @@ public partial class Operation
         swayY=Damp(swayY,Clamp(delta.y,-3,3),13);
         view.transform.localPosition=up*(eyeHeight+Sin(2*step)*.018f*bob);
         view.transform.rotation=Quaternion.Euler(pitch-recoil,yaw,-move.x*(1-zoom)*1.22f+slide*8+rifleKick*.34f);
-        view.fieldOfView=68+5*sprint+slide*6-22*zoom+rifleKick*.46f;
-        nextShot=Max(-.08f,nextShot-Dt);
+        view.fieldOfView=68+5*sprint+slide*6-(68-SightFov)*zoom+rifleKick*.46f;
+        nextShot=nextShot>0?Max(-Dt,nextShot-Dt):0;
         grenadeTime=Max(0,grenadeTime-Dt);grace-=Dt;
         mark=Max(0,mark-Dt);hitTime=Max(0,hitTime-Dt);
         emp=Max(0,emp-Dt);empFlash=Max(0,empFlash-Dt);
         if(hitTime<=0&&hp>0)hp=Min(100,hp+Dt*23);
         muzzle.intensity=Max(0,muzzle.intensity-Dt*550);
-        if(reload>0){
-            float prev=reload;reload=Max(0,reload-Dt);
-            if(prev>1.39f&&reload<=1.39f)Sound("impactMetal_light_001",.66f);
-            if(prev>.52f&&reload<=.52f)Sound("impactMetal_medium_002",.66f);
-            if(prev>.27f&&reload<=.27f)Sound("switch_004",.49f);
-            if(reload==0){int n=Min(30-rounds,reserve);rounds+=n;reserve-=n;}
-        }
-        if(((!automatic&&Pressed(Key.R))||rounds==0||autoReload)&&rounds<30&&reserve>0&&reload<=0&&grenadeTime<=0){
-            reload=Cycle;
-        }
+        Load(fire);
         if(emp<=0&&(automatic?autoPulse:Pressed(Key.Q))){
             emp=EmpCycle;empFlash=.6f;
             Wave(Eye,18,5.5f,true);Sound("forceField_001",.71f);
         }
-        if((automatic?autoThrow:Pressed(Key.G))&&grenades>0&&reload<=0&&grenadeTime==0){
+        if((automatic?autoThrow:Pressed(Key.G))&&grenades>0&&reload<=0&&grenadeTime==0&&swap<=0&&climb<=0){
             grenades--;grenadeTime=.61f;StartCoroutine(Toss(Eye,Face));
         }
-        float cycle=reload>0?1-reload/Cycle:0;
-        float change=SmoothStep(0,1,Sin(cycle*PI));
-        float pull=SmoothStep(0,1,Clamp01((cycle-.13f)*6))*SmoothStep(0,1,Clamp01((.744f-cycle)*6));
-        var rest=V(.164f,-.22f,.354f);
-        float free=1-zoom;
-        float dip=Sin(grenadeTime/.61f*PI);
-        gun.localPosition=.35f*(Vector3.Lerp(rest,V(0,-.085f,.271f),zoom)+
-            V((.009f*Sin(step)*bob-.0044f*swayX)*free-.053f*change,
-            (.008f*Cos(step*2)*bob+.003f*Sin(run*2)+.0045f*swayY)*free-.043f*sprint+.013f*rifleKick-.16f*dip+.046f*change,
-            -.018f*rifleKick-.035f*sprint+.07f*change));
-        gun.localRotation=Quaternion.Euler((-3.2f+1.28f*Cos(step*2)*bob+12*sprint)*free-2*rifleKick-7*change+dip*24,
-            (-10-13*sprint-swayX*.57f)*free+change*17,
-            (-3+swayX*.36f+sprint*14)*free+change*46-slide*21);
-        magazine.localPosition=V(-.026f,-.337f,-.06f)*pull;
-        arm.localPosition=V(-.049f,-.10f,-.126f)*change+V(0,-.31f,-.07f)*pull;
-        bolt.localPosition=V(0,0,-.042f*rifleKick);
-        if(fire&&nextShot<=0&&rounds>0&&reload==0&&grenadeTime<=0){
-            nextShot=Max(0,nextShot+.087f);rounds--;shots++;
-            Shoot((1-zoom)*(.009f+.014f*walk)+.0015f+rifleKick*.005f);
+        AnimateRifle(bob);
+        if(fire&&(slot!=1||!heldFire)&&nextShot<=0&&rounds>0&&reload==0&&grenadeTime<=0&&swap<=0&&climb<=0&&attachment<=0){
+            nextShot=current.delay+(heldFire?Max(-.025f,nextShot):0);
+            rounds--;shots++;kickClock=0;
+            float spread=(1-zoom)*(.009f+.014f*walk)+(slot==3?.00035f:.0015f)+rifleKick*.005f;
+            Shoot(slot==2?.057f-.018f*zoom:spread*(Supported?.76f:1));
         }
+        heldFire=fire;
     }
     void Shoot(float spread)
     {
-        Vector3 direction=(Face+Random.insideUnitSphere*spread).normalized;
-        var origin=gun.TransformPoint(0,0,.531f);
-        var end=Eye+direction*135;
-        if(Physics.Raycast(Eye,direction,out var hit,135,Targets,QueryTriggerInteraction.Ignore)){
-            end=hit.point;
-            var d=swarm.Find(x=>x.t==hit.transform);
-            bool weak=false;
-            if(d!=null){
-                var local=d.t.InverseTransformPoint(end);
-                weak=Abs(local.x)<.205f&&Abs(local.y)<.168f&&local.z>.36f;
-                hits++;mark=.17f;weakMark=weak;
-                Damage(d,weak?80:34);killMark=d.hp<=0;
-                Sound(killMark?"impactMetal_003":"click_002",killMark?.4f:.48f);
+        var origin=gun.TransformPoint(0,0,current.length+(Silenced?.123f:.008f));
+        bool contact=false,crit=false,lethal=false;
+        for(int i=0;i<current.pellets;i++){
+            var direction=(Face+Random.insideUnitSphere*spread).normalized;
+            var end=Eye+direction*135;
+            if(Physics.Raycast(Eye,direction,out var hit,135,Targets,QueryTriggerInteraction.Ignore)){
+                end=hit.point;
+                float power=current.damage;
+                if(slot==2)power*=Lerp(1,.36f,InverseLerp(8,26,hit.distance));
+                if(hit.transform.gameObject.layer==12){
+                    if(hurtBox.TryGetValue(hit.collider,out var guard)&&guard.life>0){
+                        bool head=hit.collider==guard.helmet;
+                        contact=true;crit|=head;
+                        Wound(guard,power*(head?2.9f:1),head);
+                        lethal|=guard.life<=0;
+                    }
+                }else if(hit.transform.gameObject.layer==11){
+                    var d=swarm.Find(x=>x.t==hit.transform);
+                    if(d!=null){
+                        var local=d.t.InverseTransformPoint(end);
+                        bool weak=Abs(local.x)<.205f&&Abs(local.y)<.168f&&local.z>.36f;
+                        crit|=weak;contact=true;Damage(d,weak?power*2.35f:power);lethal|=d.hp<=0;
+                    }
+                }else if(hit.transform.name=="Fuel")Ignite(hit.transform);
+                else if(i<3)Scar(hit);
+                if(i<3)Burst(end+hit.normal*.041f,new Color(1,.53f,.21f),crit?10:4);
             }
-            else if(hit.transform.name=="Fuel")Ignite(hit.transform);
-            Burst(end+hit.normal*.08f,new Color(1,.51f,.17f),weak?12:5);
+            if(i<3)Trace(origin,end,new Color(2.9f,1.23f,.39f,.87f),slot==2?.011f:.019f,.039f);
         }
-        Trace(origin,end,new Color(2.9f,1.23f,.39f,.87f),.021f,.045f);
-        Emit(sparks,origin,Face*.88f,new Color(2.35f,1.61f,.58f),.105f,.05f);
+        if(contact){
+            hits++;mark=.17f;weakMark=crit;killMark=lethal;
+            Sound(lethal?"impactMetal_003":"click_002",lethal?.4f:.48f);
+        }
+        Emit(sparks,origin,Face*.88f,new Color(2.35f,1.61f,.58f),Silenced?.033f:.105f,.05f);
+        Emit(haze,origin,up*.53f+Face*.31f,new Color(.76f,.82f,.87f,.31f),.09f,.37f);
         muzzle.transform.position=Eye+Face*.8f+view.transform.right*.17f;
-        muzzle.intensity=21;
-        recoil=Min(3.1f,recoil+(zoom>.6f?.63f:.94f));
-        rifleKick=Min(1.5f,rifleKick+1);
-        yaw+=Random.Range(-.23f,.23f);pitch-=.098f;
-        Sound("shot"+Random.Range(0,3),.54f);
+        muzzle.intensity=Silenced?3:21;
+        var kick=current.kick*(Supported?.76f:1);
+        recoil=Min(4.6f,recoil+kick*(zoom>.6f?.63f:.94f));
+        rifleKick=Min(2.4f,rifleKick+kick);
+        yaw+=Random.Range(-.23f,.23f)*kick;pitch-=.098f*kick;
+        At("shot"+Random.Range(0,3),Eye,Silenced?.25f:.56f,(Silenced?1.37f:1)*(slot==3?.62f:slot==2?.71f:slot==1?1.14f:1));
+        if(slot>=2)Sound("lowFrequency_explosion_000",.29f);
+        StartCoroutine(Eject(slot,sortie));
+        Noise(Location,Silenced?8:slot==3?48:31);
     }
     void Hurt(float damage,Vector3 from){
         if(hp<=0||mode!=Mode.Live||grace>0)return;

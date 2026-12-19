@@ -1,6 +1,13 @@
 # «Волнолом» · источники
 
-Модели карабина K-31, рук, дрона и вертолёта созданы для этого проекта в Blender. Скрипт построения находится в Tools/models.py. Архитектура станции и геометрия моря создаются инструментами из Assets/Editor.
+Модели оружия игрока, модулей, снаряжения, дрона и вертолёта созданы для этого проекта в Blender. Скрипты построения находятся в Tools/models.py и Tools/arsenal.py. Архитектура станции и геометрия моря создаются инструментами из Assets/Editor.
+
+## Бойцы, руки и механика оружия в версии 0.3
+
+- [Toolbench, Low-poly Squad Kit 1.0](https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-squad-kit/). Файлы figure.glb и weapon_rifle.glb, базовая сетка и скелет бойца, винтовка охраны, десять анимаций. Установлены новые материалы, броня, шлем с визором и снаряжение. Анимации конвертированы в клипы Unity. [CC0 1.0](Toolbench-CC0.txt).
+- [para, fps arms (rigged only)](https://opengameart.org/content/fps-arms-rigged-only), исходная сетка MakeHuman. Использована [подготовленная версия Zee](https://github.com/zees-games/zee-dot-weapons/tree/main/assets/arms) под CC0. Скелет переведён в систему координат проекта, добавлены зеркальная левая рука, материалы перчаток, защитные накладки и процедурные движения. [Пояснения к исходной модели](FirstPersonArm.txt).
+- [SpringySpringo, Gun reload sounds](https://opengameart.org/content/gun-reload-sounds), CC0. Из трёх записей выделены события извлечения и установки магазина и работы затвора.
+- [zer0_sol, Shotgun Reload Sound effects](https://opengameart.org/content/shotgun-reload-sound-effects), CC0. Использованы фрагменты Subsequent Shells и Rack. Обработка звука описана в Tools/mechanics.py.
 
 ## Poly Haven
 

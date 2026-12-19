@@ -1,13 +1,19 @@
 """Package the Windows player separately from the editable Unity project."""
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
+import re
 import shutil
 
 build = Path("Build")
 assert (build / "Breakwater.exe").is_file()
 shutil.copytree("Licenses", build / "Licenses", dirs_exist_ok=True)
 readme = Path("README.md").read_text("utf-8-sig").split("## Исходники")[0]
-readme = readme.replace("Build/Breakwater.exe", "Breakwater.exe")
+screenshots = re.findall(r"!\[.*?\]\((docs/screenshots/[^)]+)\)", readme)
+# Keep the offline guide independent of the repository gallery and download links.
+intro = readme.split("\n\n", 2)[:2]
+launch = readme[readme.index("## Запуск в Windows"):readme.index("## Скриншоты")]
+controls = readme[readme.index("## Управление"):]
+readme = "\n\n".join([*intro, launch.rstrip(), controls])
 (build / "README.md").write_text(readme+"[Источники и лицензии](Licenses/Credits.md)\n", "utf-8-sig")
 
 def pack(name, folders, base, required):
@@ -27,5 +33,7 @@ def pack(name, folders, base, required):
 
 pack("Breakwater-Windows-x64.zip",[build],build,["Breakwater.exe","UnityPlayer.dll",
     "Breakwater_Data/data.unity3d","Licenses/inter-OFL.txt"])
-pack("Breakwater-Unity.zip",["Assets","ProjectSettings","Tools","Packages","Licenses","README.md",".gitignore"],Path("."),
-    ["Assets/Scenes/Breakwater.unity","Tools/Breakwater.blend","Packages/manifest.json","ProjectSettings/ProjectVersion.txt"])
+pack("Breakwater-Unity.zip",["Assets","ProjectSettings","Tools","Packages","Licenses","docs/screenshots","README.md",".gitignore",".gitattributes"],Path("."),
+    ["Assets/Scenes/Breakwater.unity","Tools/Breakwater.blend","Tools/Armoury.blend","Tools/Rigs/arms.rig",
+     "Assets/Station/run_rifle.anim","Tools/Rigs/figure.rig","Packages/manifest.json","ProjectSettings/ProjectVersion.txt",
+     *screenshots])

@@ -55,13 +55,8 @@ public static partial class StationBuilder
         var data=cam.GetUniversalAdditionalCameraData();data.renderPostProcessing=true;
         data.antialiasing=AntialiasingMode.SubpixelMorphologicalAntiAliasing;
         data.antialiasingQuality=AntialiasingQuality.High;
-        var gun=Node("K31",cam.transform);gun.localPosition=V(.168f,-.217f,.366f)*.35f;
-        gun.localRotation=Quaternion.Euler(-3,-10,0);gun.localScale=Vector3.one*.35f;
-        foreach(string k in new[]{"Carbine","Gloves","Magazine","Bolt"}){
-            var part=Place(gun,k,Vector3.zero);part.gameObject.layer=8;
-            part.GetComponent<MeshRenderer>().shadowCastingMode=ShadowCastingMode.Off;
-        }
         var templates=Node("Templates",game.transform);templates.gameObject.SetActive(false);
+        Loadout(cam.transform,templates);
         var drone=Place(templates,"Wasp",Vector3.zero);
         foreach(int a in signs)foreach(int b in signs)
             Place(drone,"Fan",V(.51f*a,.115f,.388f*b));
@@ -73,6 +68,7 @@ public static partial class StationBuilder
         EditorSceneManager.SaveScene(scene,ScenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         PlayerSettings.SplashScreen.show=false;
+        PlayerSettings.bundleVersion="0.3.0";
         PlayerSettings.resizableWindow=true;
         PlayerSettings.companyName="Northwake";PlayerSettings.productName="Breakwater";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.northwake.breakwater");

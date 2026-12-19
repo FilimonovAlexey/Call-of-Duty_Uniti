@@ -55,6 +55,12 @@ using static UnityEngine.Mathf;
     {
         if(!AssetDatabase.IsValidFolder("Assets/Station"))AssetDatabase.CreateFolder("Assets","Station");
         mats.Clear();models.Clear();
+        Surface("Gunmetal","222B32",.45f,.46f);
+        Surface("Cerakote","AF916A",.27f,.39f,"metal_plate_02",.71f,.15f);
+        Surface("Cordura","635D55",.07f,.23f,"leather_white",1.1f,.4f,.11f);
+        Surface("Fatigue","ABB4A2",.01f,.16f,"denim_fabric_05",1.78f,.85f,.047f);
+        Surface("Carrier","82715F",.03f,.39f,"leather_white",1.7f,.55f,.103f);
+        Surface("Stripe","FF6319",.13f,.4f,null,1,1,.58f);
         Surface("Rubber","303641",.06f,.27f,"leather_white",2,.22f);
         Surface("Alloy","C1CBCC",.53f,.65f,"metal_plate_02",.45f,.18f);
         Surface("Graphite","737C88",.38f,.49f,"metal_plate_02",.8f,.18f);
