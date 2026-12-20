@@ -15,6 +15,8 @@ public partial class Operation
         public string pose;
         public Vector3 home,goal,report,aim;
         public readonly List<Vector3> path=new();
+        public float suspicion;
+        public string post;
         public float side,life,max,awareness,rethink,contact,delay,stagger,cover,attack,reload,patrol,call,stepSound;
         public int burst,rounds;
         public bool seen,radio,relocate,reinforced;
@@ -40,11 +42,13 @@ public partial class Operation
         }
         patrols.Clear();hurtBox.Clear();
     }
-    void Sentry(Role role,float x,float z,bool alert=false){
-        var p=routes.Snap(V(x,DeckPaths.Ground(z),z));
+    void Sentry(Role role,float x,float z,bool alert=false,float floor=0){
+        string post=chapter+"/"+role+"/"+x.ToString(System.Globalization.CultureInfo.InvariantCulture)+"/"+z.ToString(System.Globalization.CultureInfo.InvariantCulture)+"/"+floor;
+        if(defeated.Contains(post))return;
+        var p=routes.Snap(V(x,chapter==0?DeckPaths.Ground(z):floor,z));
         if(clearedPosts.Contains(p))return;
         var root=Instantiate(transform.Find("Templates/Sentinel"),p,Quaternion.Euler(0,z>Location.z?180:0,0));
-        var g=new Guard{role=role,root=root,home=p,goal=p,side=x>=0?1:-1,
+        var g=new Guard{post=post,role=role,root=root,home=p,goal=p,side=x>=0?1:-1,
             anim=root.GetComponent<Animation>(),max=role==Role.Heavy?215:role==Role.Scout?75:96,
             patrol=Random.Range(1.1f,3.4f),delay=Random.Range(.74f,1.16f),rounds=12};
         g.life=g.max;
@@ -97,7 +101,8 @@ public partial class Operation
         if(alert)Ping(g,Location,8);
     }
     void SpawnSquad(){
-        ClearSquad();routes=new DeckPaths();routes.Gate(Open);
+        ClearSquad();routes=new DeckPaths(chapter);routes.Gate(Open);
+        if(chapter>0){ChapterGarrison();return;}
         if(yard)YardGarrison();
         else{
             Sentry(Role.Rifle,-1,-27);Sentry(Role.Scout,-12,-21);
@@ -109,18 +114,19 @@ public partial class Operation
         g.awareness=Max(seconds,g.awareness);g.report=source;
     }
     void Noise(Vector3 location,float radius){
+        if(thunderMask>0&&radius<40&&!UnderRoof(location))radius*=.24f;
         foreach(var g in patrols){
             if(g.life<=0)continue;
             float d=Vector3.Distance(g.root.position,location);
             if(d<radius&&(!Physics.Linecast(g.head.position,location+up*.87f,Walls)||d<radius*.58f))
-                Ping(g,location,5);
+                {Ping(g,location,5);search=Max(search,5);}
         }
     }
     void Wound(Guard g,float power,bool head=false){
         if(g.life<=0)return;
         g.life-=power*(g.role==Role.Heavy&&!head?.82f:1);
         Ping(g,Location,7);
-        g.stagger=Max(g.stagger,.21f);
+        g.stagger=Max(g.stagger,g.role==Role.Heavy?.09f:.18f);
         if(g.life>0){
             if(g.life<g.max*.37f){g.relocate=true;g.rethink=.12f;}
             return;
@@ -133,6 +139,8 @@ public partial class Operation
     }
     void TrackSquad(){
         routes.Gate(gate.localPosition.y>2.1f);
+        seenMeter=0;
+        foreach(var d in swarm)if(d!=linked&&d.hp>0&&d.stun<=0)seenMeter=Max(seenMeter,d.focus);
         foreach(var g in patrols){
             if(g.life<=0)continue;
             var root=g.root;
@@ -141,7 +149,15 @@ public partial class Operation
             float range=offset.magnitude;
             bool sniper=g.role==Role.Marksman, scout=g.role==Role.Scout,heavy=g.role==Role.Heavy;
             bool watching=g.awareness>0||range<5||Vector3.Dot(root.forward,offset.normalized)>.35f;
-            bool sees=watching&&range<(sniper?46:scout?24:28)&&!Physics.Linecast(p+up*1.5f,Eye,Walls);
+            float vision=sniper?46:scout?24:28;
+            if(chapter==0&&Off(0))vision*=sniper?.54f:.82f;
+            if(chapter==1&&alarm<=0)vision*=.64f;
+            if(crouch&&g.awareness<=0)vision*=.61f;
+            bool visible=watching&&range<vision&&!Physics.Linecast(p+up*1.5f,Eye,Walls);
+            float identify=range<5||alarm>0?.09f:crouch?1.28f:.56f;
+            g.suspicion=Clamp01(g.suspicion+Dt*(visible?1/identify:-1.28f));
+            if(visible)seenMeter=Max(seenMeter,g.suspicion);
+            bool sees=visible&&g.suspicion>=1;
             g.awareness=Max(0,g.awareness-Dt);g.stagger=Max(0,g.stagger-Dt);
             g.attack=Max(0,g.attack-Dt);g.rethink-=Dt;g.patrol-=Dt;g.stepSound-=Dt;
             if(g.beam)g.beam.enabled=false;
@@ -149,18 +165,20 @@ public partial class Operation
                 g.contact+=Dt;
                 if(!g.seen)g.rethink=Min(.27f,g.rethink);
                 Ping(g,Location,6.7f);
+                if(g.radio){alarm=3;search=9;}
                 if(!g.radio&&g.contact>.48f){
                     g.radio=true;radioCalls++;
-                    foreach(var other in patrols)
-                        if(other!=g&&other.life>0&&(other.root.position-p).sqrMagnitude<19*19)Ping(other,g.report,5);
+                    RaiseAlarm(g.report);
                     At("switch_004",p,.29f,.77f);
                 }
             }else{
                 g.contact=0;g.burst=0;g.delay=Max(g.delay,.43f);
-                if(g.awareness==0)g.radio=false;
+                if(g.awareness==0&&g.radio){
+                    g.radio=false;g.call=0;routes.Navigate(g,g.home,false,patrols);g.patrol=5;
+                }
             }
             g.seen=sees;
-            if(g.role==Role.Controller&&!g.reinforced&&g.awareness>0){
+            if(g.role==Role.Controller&&!g.reinforced&&g.awareness>0&&(chapter!=0||!Off(1))&&alarm>0){
                 g.call+=Dt;
                 if(g.call>3.27f&&g.call<4.2f){
                     g.Play("throw_rifle",1.4f);continue;
@@ -197,13 +215,13 @@ public partial class Operation
                 if(!sees||Vector3.Dot(direction.normalized,facing.normalized)<.17f)facing=direction;
                 float speed=!investigate?1.33f:scout?4.21f:heavy?1.85f:3.05f;
                 var q=Vector3.MoveTowards(p,next,Dt*speed);
-                q.y=DeckPaths.Ground(q.z)+.026f;
+                if(chapter==0)q.y=DeckPaths.Ground(q.z)+.026f;
                 if(Physics.CheckCapsule(q+up*.43f,q+up*1.46f,.27f,Walls)){
                     g.path.Clear();g.rethink=.25f;
                 }else{
                     root.position=q;
                     if((next-q).sqrMagnitude<.0025f)g.path.RemoveAt(i);
-                    if(g.stepSound<=0){At("footstep_concrete_002",p,.17f,1.04f);g.stepSound=investigate?.34f:.58f;}
+                    if(g.stepSound<=0){At(chapter==2?"impactPlate_light_003":"footstep_concrete_002",p,Physics.Linecast(Eye,p+up,Walls)?.07f:.22f,1.04f);g.stepSound=investigate?.34f:.58f;}
                 }
             }
             facing.y=0;
@@ -236,7 +254,7 @@ public partial class Operation
             g.attack=.29f;g.rounds--;g.burst--;g.delay=.127f;
             if(g.burst>0)continue;
             g.delay=(sniper?2.53f:Random.Range(1.36f,2.1f))*(Veteran?.76f:1);
-            if(g.rounds==0){
+            if(g.rounds<=0){
                 g.reload=1.89f;At("Seat",p,.33f);
             }else if(!moving&&!heavy){
                 g.cover=Random.Range(.52f,1.04f);

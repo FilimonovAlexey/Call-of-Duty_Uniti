@@ -20,11 +20,11 @@ public partial class Operation
         s.Play();return s;
     }
     void Sound(string id,float volume){
-        fx.PlayOneShot(sounds[id],volume);
+        fx.PlayOneShot(sounds[id],volume*effectsMix);
     }
     void At(string id,Vector3 p,float volume,float pitch=1){
         var s=voices[voiceIndex++%voices.Length];
-        s.transform.position=p;s.pitch=pitch;s.clip=sounds[id];s.volume=volume;s.Play();
+        s.transform.position=p;s.pitch=pitch;s.clip=sounds[id];s.volume=volume*effectsMix;s.Play();
     }
     readonly Light[] flashes=new Light[5];
     readonly LineRenderer[] traces=new LineRenderer[32];
@@ -39,13 +39,13 @@ public partial class Operation
         if(mode==Mode.Live)foreach(var g in patrols)if(g.life>0&&g.seen)a=1;
         pressure=Damp(pressure,Defending?1:a,1.5f);
         float duck=captionLife>0?.48f:1;
-        music.volume=Damp(music.volume,(mode==Mode.Brief?.49f:mode==Mode.Clear?.58f:.29f)*duck,2);
-        drums.volume=.27f*pressure*duck;rotor.volume=(mode==Mode.Brief?.3f:.61f)*duck;
+        music.volume=Damp(music.volume,(mode==Mode.Brief?.49f:mode==Mode.Clear?.58f:.29f)*duck*musicMix,2);
+        drums.volume=.27f*pressure*duck*musicMix;rotor.volume=(mode==Mode.Brief?.3f:.61f)*duck*effectsMix;
         if(Dt<=0)return;
         fireBudget+=Dt*48;
         if(fireBudget<1)return;
         fireBudget%=1;
-        foreach(var t in flames){
+        if(chapter==0)foreach(var t in flames){
             var p=t.position;
             float size=2.52f+.63f*Sin(Time.time*9.6f+p.x);
             Emit(sparks,p,V(-1.3f,5,0)+Random.insideUnitSphere,new Color(1,.31f,.036f,.9f),size,.49f);
@@ -114,7 +114,7 @@ public partial class Operation
         if(!flash)flash=flashes[id]=new GameObject("Detonation").AddComponent<Light>();
         flash.enabled=true;flashEnd[id]=Time.time+.109f;
         flash.type=LightType.Point;flash.transform.position=p;flash.color=new Color(1,.32f,.049f);
-        flash.range=10*size;flash.intensity=125*size;
+        flash.range=10*size;flash.intensity=(reduceFlash?18:125)*size;
     }
     LineRenderer Line(Transform parent,Color c,float width){
         var obj=new GameObject("Optical trace"){layer=10};obj.transform.SetParent(parent,false);

@@ -16,6 +16,7 @@ public partial class Operation : MonoBehaviour
         }
     }
     Camera view,mirror;
+    bool wasElevated;
     RenderTexture reflection;
     void InitReflection()
     {
@@ -28,11 +29,15 @@ public partial class Operation : MonoBehaviour
     }
     void LateUpdate(){
         if(!mirror)return;
+        if(simulate){mirror.enabled=false;return;}
         PaintHud();
-        mirror.enabled=quality!=2&&Time.timeScale>0;
+        bool elevated=chapter==2&&view.transform.position.y>4||chapter==0&&view.transform.position.z>69;
+        bool reflect=quality!=2&&Time.timeScale>0;
+        mirror.enabled=reflect&&(quality==0||Time.frameCount%2==0||elevated!=wasElevated);
+        wasElevated=elevated;
         foreach(var pair in lettering)pair.Value.mainTexture=pair.Key.material.mainTexture;
         var t=view.transform;
-        mirror.transform.position=Vector3.Reflect(t.position,Vector3.up)+Vector3.up*(t.position.z>69?3.5f:0);
+        mirror.transform.position=Vector3.Reflect(t.position,Vector3.up)+Vector3.up*(chapter==2&&t.position.y>4?8:chapter==0&&t.position.z>69?3.5f:0);
         mirror.transform.rotation=Quaternion.LookRotation(Vector3.Reflect(t.forward,Vector3.up),-Vector3.Reflect(t.up,Vector3.up));
         mirror.fieldOfView=view.fieldOfView;mirror.aspect=view.aspect;
     }

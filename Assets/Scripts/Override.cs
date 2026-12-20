@@ -22,7 +22,7 @@ public partial class Operation
     }
     void Link(){
         var d=aimed;
-        linked=d;
+        linked=d;order=Order.Follow;
         d.stun=0;d.lockTime=0;d.delay=.39f;d.friendly=LinkSeconds;
         d.t.gameObject.layer=10;
         d.sensor.color=new Color(.03f,.82f,1);d.sensor.intensity=14;
@@ -38,6 +38,7 @@ public partial class Operation
         Radio("Дрон под контролем. Прикрываю на 18 секунд.","ПЕРЕХВАТ",3.1f);
     }
     void Escort(Interceptor drone){
+        if(drone.friendly>3&&drone.friendly-Dt<=3)Sound("error_006",.36f);
         drone.friendly-=Dt;
         if(drone.friendly<=0){
             Burst(drone.t.position,Color.cyan,18);drone.hp=0;linked=null;
@@ -50,7 +51,7 @@ public partial class Operation
         foreach(var enemy in swarm){
             if(enemy==drone||enemy.hp<=0)continue;
             float dist=(enemy.t.position-pos).magnitude;
-            if(dist<closest&&!Physics.Linecast(pos,enemy.t.position,Walls)){
+            if((order!=Order.Cover||(enemy.t.position-sector).sqrMagnitude<144)&&dist<closest&&!Physics.Linecast(pos,enemy.t.position,Walls)){
                 closest=dist;target=enemy;
             }
         }
@@ -58,9 +59,11 @@ public partial class Operation
         foreach(var g in patrols){
             if(g.life<=0)continue;
             float d=(g.Center-pos).magnitude;
-            if(d<closest&&!Physics.Linecast(pos,g.Center,Walls)){closest=d;sentry=g;target=null;}
+            if((order!=Order.Cover||(g.Center-sector).sqrMagnitude<144)&&d<closest&&!Physics.Linecast(pos,g.Center,Walls)){closest=d;sentry=g;target=null;}
         }
         var follow=Eye+Quaternion.Euler(0,yaw,0)*V(-2.52f,1.73f,1.8f);
+        if(order==Order.Cover)follow=sector;
+        if(order==Order.Scan)follow=Eye+Face*5+up*1.65f;
         var delta=follow-pos;
         if(Physics.SphereCast(pos,.42f,delta.normalized,out var obstruction,Min(delta.magnitude,1.3f),Walls)){
             delta=Vector3.ProjectOnPlane(delta,obstruction.normal);
@@ -72,7 +75,7 @@ public partial class Operation
         var direction=aimAt-pos;
         obj.rotation=Quaternion.Slerp(obj.rotation,Quaternion.LookRotation(direction),Dt*11);
         drone.delay-=Dt;
-        if((target==null&&sentry==null)||drone.delay>0)return;
+        if(order==Order.Scan||(target==null&&sentry==null)||drone.delay>0)return;
         drone.delay=.54f;
         Trace(obj.TransformPoint(0,0,.53f),aimAt,new Color(.12f,1.8f,2.3f),.044f,.14f);
         At("shot1",pos,.27f,1.57f);Burst(aimAt,Color.cyan,7);

@@ -57,6 +57,7 @@ public static partial class StationBuilder
         data.antialiasingQuality=AntialiasingQuality.High;
         var templates=Node("Templates",game.transform);templates.gameObject.SetActive(false);
         Loadout(cam.transform,templates);
+        AddChapters(game,templates);
         var drone=Place(templates,"Wasp",Vector3.zero);
         foreach(int a in signs)foreach(int b in signs)
             Place(drone,"Fan",V(.51f*a,.115f,.388f*b));
@@ -68,7 +69,7 @@ public static partial class StationBuilder
         EditorSceneManager.SaveScene(scene,ScenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         PlayerSettings.SplashScreen.show=false;
-        PlayerSettings.bundleVersion="1.0.0";
+        PlayerSettings.bundleVersion="2.0.0";
         PlayerSettings.resizableWindow=true;
         PlayerSettings.companyName="Northwake";PlayerSettings.productName="Breakwater";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.northwake.breakwater");

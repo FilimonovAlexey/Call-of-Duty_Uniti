@@ -10,21 +10,21 @@ public partial class Operation
     string caption,caller;
     float captionLife;
     bool pausedFilm;
-    float Duration=>movie==2?8.9f:movie==3&&!pumps?5.5f:8.6f;
+    float Duration=>chapter>0?9.6f:movie==2?8.9f:movie==3&&!pumps?5.5f:8.6f;
     void Say(string id,string line,bool engineer=false){
         caption=line;caller=engineer?"МЕХАНИК":"БОРТ  06";
-        speech.clip=sounds["VO"+id];speech.volume=.86f;speech.Play();
+        speech.clip=sounds["VO"+id];speech.volume=voiceMix;speech.Play();
         captionLife=speech.clip.length+.28f;noticeTime=0;
     }
     void PlayMovie(int number){
         movie=number;reel=0;pausedFilm=false;
+        if(chapter>0){StartSequence(number);return;}
         SetMode(Mode.Film);
         Sound("Transition",.43f);
         if(number==1)Say("Approach","Шестой на связи. С платформы пришёл сигнал бедствия.");
         else if(number==2)Say("Logbook","Нас шестеро в нижнем отсеке. Вода прибывает.",true);
         else{
-            if(!automatic){PlayerPrefs.DeleteKey(SaveKey);PlayerPrefs.Save();}
-            saved=null;
+            CompleteChapter();
             boarded=true;
             boat.gameObject.SetActive(pumps);
             if(pumps)Say("Signal","Мы на катере. Видим ваш вертолёт. Спасибо!",true);
@@ -41,6 +41,7 @@ public partial class Operation
         SetMode(Mode.Live);
         view.transform.localPosition=up*eyeHeight;view.transform.rotation=Quaternion.Euler(pitch,yaw,0);
         view.fieldOfView=68;grace=1.76f;
+        if(chapter>0){ChapterBriefing();return;}
         if(n==2){
             At("Servo",lockDoor.position,.86f);
             Radio("Запусти насосы в блоке 02 или иди к выходу 09.","БОРТ  06",4.5f);
@@ -57,6 +58,7 @@ public partial class Operation
         if(reel>=Duration||!automatic&&(Pressed(Key.Space)||Pressed(Key.Escape)||Pressed(Key.Enter))){
             EndMovie();return;
         }
+        if(chapter>0){SequenceCamera(reel,old);return;}
         if(movie==1&&old<4.12f&&reel>=4.12f)
             Say("Land","Высаживаю у седьмого блока. Найди бортовой журнал.");
         if(movie==2&&old<4.74f&&reel>=4.74f)
@@ -110,12 +112,13 @@ public partial class Operation
         float intro=Clamp01(Min(reel*2,(Duration-reel)*2.2f));
         RectFill(0,0,W,H,Opacity(Color.black,1-intro));
         string tag=movie==1?"СЕВЕРНОЕ МОРЕ    /    19:46":movie==2?"БЛОК   07    /    SOS":pumps?"БОРТ   06    /    СПАСЕНИЕ":"БОРТ   06    /    ЭВАКУАЦИЯ";
+        if(chapter>0)tag=chapter==1?"МЫС СКАРВ    /    23:40":"ЛЕДОКОЛ «ДРЕЙФ»    /    05:12";
         Label(tag,61,bar*.5f,16,gold,mono);
         Label(pausedFilm?"ПАУЗА    /    ПРОБЕЛ  —  ПРОДОЛЖИТЬ":"ПРОБЕЛ   /   ПРОПУСТИТЬ",W-61,bar*.5f,14,gray,mono,2);
         RectFill(0,bar-2,W*reel/Duration,2,gold);
         if(captionLife>0){
             Label(caller,X,H-bar*.72f,13,blue,mono,1);
-            Label(caption,X,H-bar*.4f,21,paper,body,1);
+            Label(caption,X,H-bar*.4f,largePrint?26:21,paper,body,1);
         }
     }
 }

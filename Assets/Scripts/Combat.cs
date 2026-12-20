@@ -11,7 +11,8 @@ public partial class Operation
         public Transform[] fans;
         public LineRenderer beam;
         public Light sensor;
-        public bool heavy,alert,guardian;
+        public bool heavy,alert,guardian,exposed;
+        public float lost,focus;
         public Vector3 home,lockPoint;
         public float phase,hp,delay,stun,lockTime,panic,friendly;
         public int volley;
@@ -27,21 +28,24 @@ public partial class Operation
         light.color=new Color(1,.08f,.013f);light.range=heavy?6:4.5f;light.intensity=6;
         var beam=Line(body,new Color(1,.05f,.03f,.4f),.023f);
         beam.enabled=false;
-        var d=new Interceptor{t=body,home=p,heavy=heavy,sensor=light,alert=alert,beam=beam,guardian=heavy&&z>75,
+        var d=new Interceptor{t=body,home=p,heavy=heavy,sensor=light,alert=alert,beam=beam,guardian=heavy&&(chapter==2||z>75),
             hp=heavy?375:94,phase=Random.Range(0f,6f),delay=Random.Range(.77f,1.96f)};
         d.fans=new Transform[4];for(int i=0;i<4;i++)d.fans[i]=body.GetChild(i);
+        if(d.guardian){var parts=Instantiate(couplers,body,false);parts.name="Couplers";}
         swarm.Add(d);
     }
     void Damage(Interceptor d,float power){
         if(d.hp<=0)return;
         d.hp-=power;d.alert=true;d.panic=.16f;
+        if(d.guardian&&!d.exposed&&d.hp<=185){BreakShield(d);return;}
         if(d.hp>0)return;
         kills++;
         var p=d.t.position;
         d.t.gameObject.SetActive(false);
         Destroy(d.t.gameObject,.18f);
         Boom(p,d.heavy?2:1);
-        if(d.guardian)Say("Green","Вижу твой маяк. Иду на посадку.");
+        if(d.guardian&&chapter==2)HelmOrders();
+        else if(d.guardian)Say("Green","Вижу твой маяк. Иду на посадку.");
     }
     void TickCombat()
     {
@@ -54,7 +58,11 @@ public partial class Operation
             d.stun=Max(0,d.stun-Dt);d.panic=Max(0,d.panic-Dt);
             var to=Eye-p;var dist=to.magnitude;
             bool clear=!Physics.Linecast(p,Eye,Walls);
-            if((run>2.8f||shots>0||Location.z>0)&&(dist<12||dist<27&&clear))d.alert=true;
+            bool sight=clear&&dist<(alarm>0?30:crouch?9:chapter==1?15:22);
+            d.focus=Clamp01(d.focus+Dt*(sight?crouch?.74f:1.72f:-1.6f));
+            if(d.focus>=1&&!d.alert){d.alert=true;RaiseAlarm(Location);}
+            d.lost=sight?0:d.lost+Dt;
+            if(!d.guardian&&d.lost>6&&!Defending)d.alert=false;
             float cycle=run*1.18f+d.phase;
             var status=V(Sin(cycle*.85f)*1.76f,Sin(cycle*1.45f)*.36f,Cos(cycle*.8f)*1.17f);
             var target=d.home+status;
@@ -75,13 +83,14 @@ public partial class Operation
                     float orbit=d.heavy?13.8f:9.65f;
                     target=Location+dir*orbit+up*(d.heavy?4.8f:3.32f)+status+
                         Vector3.Cross(dir,up)*(3.1f*Sin(.77f*cycle));
-                    if(!clear)target=Vector3.Lerp(p,Eye,.58f)+up*1.5f;
+                    if(!clear)target=d.home+status;
                     target.y=Clamp(target.y,Location.y+1.9f,Location.y+6.8f);
                     // Keep the lines of fire through the two entrances of the communications room.
-                    if(InRoom&&p.z>40&&p.z<84&&!d.guardian)
+                    if(chapter==0&&InRoom&&p.z>40&&p.z<84&&!d.guardian)
                         target=V(Sin(cycle*.72f)*1.68f,2.57f+status.y,p.z<59?51:66.9f);
                     if(d.guardian){
-                        target=V(5.3f*Sin(cycle*.51f),6.35f+status.y*2,83+3.7f*Cos(.5f*cycle));
+                        target=d.home+V((d.exposed?7.3f:4.7f)*Sin(cycle*(d.exposed?1.1f:.51f)),status.y*2-(d.exposed?1.1f:0),-3+3*Cos(.5f*cycle));
+                        if(d.exposed){speed=7;d.sensor.color=Color.yellow;}
                     }
                     if(dist<32&&clear){
                         d.delay-=Dt;
@@ -92,7 +101,7 @@ public partial class Operation
                                 At("error_006",p,.34f,1.12f);
                             }
                             d.lockTime+=Dt;
-                            float time=d.heavy?1.36f:Veteran?.74f:1.03f;
+                            float time=d.exposed?.83f:d.heavy?1.36f:Veteran?.74f:1.03f;
                             if(d.lockTime<time*.66f)d.lockPoint=Vector3.Lerp(d.lockPoint,Eye,Dt*9);
                             var eye=t.TransformPoint(0,-.02f,.51f);
                             d.beam.enabled=true;d.beam.SetPosition(0,eye);d.beam.SetPosition(1,d.lockPoint);
@@ -170,6 +179,8 @@ public partial class Operation
     void Blast(Vector3 p,float radius){
         Boom(p,2);
         Noise(p,42);
+        if(jammer.gameObject.activeSelf&&(p-jammer.position).magnitude<radius)DisableJammer();
+        if(breaker.gameObject.activeSelf&&(p-breaker.position).magnitude<radius)Sabotage();
         Concussion(p,radius);
         foreach(var g in patrols){
             if(g.life<=0)continue;

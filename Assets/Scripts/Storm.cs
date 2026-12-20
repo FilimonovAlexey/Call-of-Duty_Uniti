@@ -18,7 +18,8 @@ public partial class Operation
     UniversalRenderPipelineAsset pipeline;
     float oldScale,oldDistance;
     readonly string[] presets={"ВЫСОКИЙ","БАЛАНС","БЫСТРЫЙ"};
-    bool UnderRoof(Vector3 p)=>p.y<4.48f&&((p.z>=-35&&p.z<=-15&&Abs(p.x)<16)||(p.z>=54&&p.z<=64&&Abs(p.x)<10));
+    bool UnderRoof(Vector3 p)=>chapter==1?p.x< -7&&p.z> -20&&p.z<16&&p.y<3.5f:
+        chapter==2?(p.z> -14&&p.z<32&&p.y<4||p.z>48&&p.z<65&&Abs(p.x)<13&&p.y<8.2f):p.y<4.48f&&((p.z>=-35&&p.z<=-15&&Abs(p.x)<16)||(p.z>=54&&p.z<=64&&Abs(p.x)<10));
     void InitWeather(Transform[] level){
         speech=gameObject.AddComponent<AudioSource>();speech.priority=5;
         rainMix=Loop("Squall",.13f);insideMix=Loop("OnTin",0);motorMix=Loop("Dynamos",0,true);
@@ -75,6 +76,7 @@ public partial class Operation
     void WeatherTick(){
         if(Dt<=0)return;
         float wanted=mode==Mode.Brief?.27f:Done?.047f:Open?1:flags>0?.94f:archive?.62f:.32f;
+        if(chapter!=0)wanted=chapter==1?.37f:.025f;
         storm=Damp(storm,wanted,Done?.21f:.32f);
         bool inside=UnderRoof(Eye);
         if(storm>.52f){
@@ -83,30 +85,31 @@ public partial class Operation
         }
         if(rumble>0){
             rumble-=Dt;
-            if(rumble<=0)Sound("Thunder",inside?.25f:.47f);
+            if(rumble<=0){Sound("Thunder",inside?.25f:.47f);thunderMask=2.35f;}
         }
         flashTime=Max(0,flashTime-Dt);
-        float glow=SmoothStep(0,1,flashTime/.35f);
-        fork.enabled=branch.enabled=flashTime>.06f;
+        float glow=reduceFlash?0:SmoothStep(0,1,flashTime/.35f);
+        fork.enabled=branch.enabled=!reduceFlash&&flashTime>.06f;
         sun.intensity=Lerp(3.62f,.9f,storm)+glow*3;
         sun.color=Color.Lerp(new Color(1,.67f,.39f),new Color(.65f,.82f,1),Clamp01(storm+glow));
         RenderSettings.fogDensity=.0061f+storm*.0073f;
         RenderSettings.fogColor=Color.Lerp(new Color(.66f,.66f,.72f),new Color(.33f,.439f,.53f),storm)+Color.white*(glow*.14f);
         Shader.SetGlobalFloat("_Squall",storm);
-        Shader.SetGlobalFloat("_SkyFire",glow);
-        rainMix.volume=Damp(rainMix.volume,inside?.033f:.045f+storm*.31f,4);
-        ambience.volume=Damp(ambience.volume,inside?.068f:.34f,3.7f);
-        insideMix.volume=Damp(insideMix.volume,inside?.11f+.28f*storm:0,5);
-        motorMix.volume=Damp(motorMix.volume,pumps?.59f:.18f,2);
+        Shader.SetGlobalFloat("_SkyFire",glow);SeaLight();
+        rainMix.volume=Damp(rainMix.volume,(inside?.033f:.045f+storm*.31f)*effectsMix,4);
+        ambience.volume=Damp(ambience.volume,(inside?.068f:.34f)*effectsMix,3.7f);
+        insideMix.volume=Damp(insideMix.volume,(inside?.11f+.28f*storm:0)*effectsMix,5);
+        motorMix.volume=Damp(motorMix.volume,(chapter==1?0:chapter==2?.72f:pumps?.59f:.18f)*effectsMix,2);
+        motorMix.transform.position=chapter==2?V(0,1,14):ballast.position;
         motorMix.pitch=Damp(motorMix.pitch,pumps?1.22f:.75f,2);
         drizzle+=Min(.052f,Dt)*(quality==2?640:quality==1?1250:2000)*storm;
         var side=view.transform.right;
         while(drizzle>=1){
             drizzle-=1;
             var p=Eye+Face*Random.Range(1.3f,17)+side*Random.Range(-10f,11f)+up*Random.Range(-.7f,9.5f);
-            if(UnderRoof(V(p.x,1,p.z))||p.y<.04f)continue;
+            if(UnderRoof(V(p.x,chapter==2?5:1,p.z))||p.y<.04f)continue;
             var velocity=V(-3.7f-2.28f*storm,-16.4f,.87f);
-            float limit=p.z>=71?1.77f:0;
+            float limit=chapter==2&&p.z> -14?4:chapter==0&&p.z>=71?1.77f:0;
             float life=Min(.7f,(p.y-limit)/16.4f);
             if(life>.025f)Emit(drops,p,velocity,new Color(.73f,.86f,1,Random.Range(.16f,.38f)),Random.Range(.021f,.046f),life);
         }

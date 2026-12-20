@@ -7,7 +7,7 @@ HLSLPROGRAM
 #pragma fragment frag
 #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Core.hlsl"
 sampler2D _Sky,_Ripples;
-float _Squall;
+float _Squall,_Night;
 struct V{float4 pos:SV_POSITION;float3 w:TEXCOORD0;float3 slope:TEXCOORD1;};
 void wave(float2 p,float2 dir,float speed,float amp,float freq,inout float3 s) {
  float q=dot(p,dir)*freq+_Time.y*speed;
@@ -36,7 +36,7 @@ half4 frag(V i):SV_Target{
  float3 env=min(7,tex2Dlod(_Sky,float4(suv,0,2)).rgb)*float3(.47,.51,.56);
  float3 sea=lerp(float3(.012,.069,.094),env,.05+.65*pow(1-saturate(dot(n,v)),4));
  sea+=smoothstep(.54,.83,i.slope.z+(c.x+a.z+b.y-1.5)*.55)*float3(.49,.65,.75);
- return half4(lerp(sea*(1-.28*_Squall),lerp(float3(.31,.375,.42),float3(.14,.208,.285),_Squall),1-exp(-(.005+.006*_Squall)*distance(i.w,_WorldSpaceCameraPos))),1);
+ return half4(lerp(1.,float3(.03,.07,.14),_Night)*lerp(sea*(1-.28*_Squall),lerp(float3(.31,.375,.42),float3(.14,.208,.285),_Squall),1-exp(-(.005+.006*_Squall)*distance(i.w,_WorldSpaceCameraPos))),1);
 }
 ENDHLSL
 }

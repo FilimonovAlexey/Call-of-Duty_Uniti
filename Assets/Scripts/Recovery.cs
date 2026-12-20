@@ -4,15 +4,21 @@ using static UnityEngine.Mathf;
 
 public partial class Operation
 {
-    const string SaveKey="Kestrel.checkpoint.v1";
+    const string LegacyKey="Kestrel.checkpoint.v1";
+    string SaveKey=>automatic?"North.QA.checkpoint":"North.checkpoint.v2";
+    bool SaveAllowed=>!replay&&(!automatic||HasArg("-saveTest"));
+    readonly HashSet<string> defeated=new();
     [System.Serializable]
     sealed class Record {
+        public int version,chapter,stage,lane,calls;
+        public bool frequencies,access,directed,atStart;
+        public List<string> posts;
         public int flags,broken,personnel,kills,shots,hits,captured;
         public bool archive,pumps,yard,veteran;
         public float time;
         public List<Vector3> cleared;
     }
-    Record saved;
+    Record saved,activeSlot;
     bool archive,pumps,yard;
     Transform lockDoor,recorder,ballast,valve,boat;
     float checkpointToast;
@@ -22,31 +28,57 @@ public partial class Operation
         valve=ballast.Find("Pump wheel");lockDoor=level.Find("Lock 07");
         boat=level.Find("Lifeboat");boat.gameObject.SetActive(false);
         PrepareBarriers(all);
-        if(!automatic&&PlayerPrefs.HasKey(SaveKey)){
-            try{saved=JsonUtility.FromJson<Record>(PlayerPrefs.GetString(SaveKey));}
-            catch(System.ArgumentException){saved=null;}
-            if(saved!=null&&(saved.cleared==null||!saved.archive))saved=null;
+        if(SaveAllowed){
+            saved=ReadRecord(SaveKey)??ReadRecord(SaveKey+".previous");
+            if(saved==null&&!automatic&&!PlayerPrefs.HasKey(SaveKey+".migrated")){
+                saved=ReadRecord(LegacyKey);
+                if(saved!=null)StoreProgress();
+            }
         }
+    }
+    Record ReadRecord(string key){
+        if(!PlayerPrefs.HasKey(key))return null;
+        try{
+            var r=JsonUtility.FromJson<Record>(PlayerPrefs.GetString(key));
+            if(r==null||r.cleared==null||r.chapter<0||r.chapter>2||r.stage<0||r.stage>2)return null;
+            if(r.chapter==0&&(!r.archive||r.flags<0||r.flags>7||(r.flags>=4&&r.flags!=7)))return null;
+            if(r.version!=2&&r.version!=0)return null;
+            return r;
+        }catch(System.ArgumentException){return null;}
+    }
+    void StoreProgress(bool fresh=false){
+        if(!SaveAllowed)return;
+        if(fresh||saved==null)PlayerPrefs.DeleteKey(SaveKey+".previous");
+        else if(ReadRecord(SaveKey)!=null)PlayerPrefs.SetString(SaveKey+".previous",PlayerPrefs.GetString(SaveKey));
+        if(saved!=null)PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(saved));
+        else PlayerPrefs.DeleteKey(SaveKey);
+        PlayerPrefs.SetInt(SaveKey+".migrated",1);
+        PlayerPrefs.Save();
     }
     void Resume(){
         if(saved==null)return;
+        chapter=saved.chapter;pumps=saved.pumps;frequencies=saved.frequencies;calls=saved.calls;
         Veteran=saved.veteran;
         shots=saved.shots;hits=saved.hits;captured=saved.captured;run=saved.time;
         Begin(true);
     }
     void WriteCheckpoint(){
-        saved=new Record{flags=flags,archive=archive,pumps=pumps,yard=yard,veteran=Veteran,
+        saved=new Record{version=2,chapter=chapter,stage=stage,lane=lane,frequencies=frequencies,
+            access=access,directed=directed,calls=calls,posts=new List<string>(defeated),flags=flags,archive=archive,pumps=pumps,yard=yard,veteran=Veteran,
             personnel=personnel,kills=kills,broken=broken,time=run,shots=shots,hits=hits,captured=captured,
             cleared=new List<Vector3>(clearedPosts)};
         checkpointToast=2.5f;
-        if(!automatic){
-            PlayerPrefs.SetString(SaveKey,JsonUtility.ToJson(saved));PlayerPrefs.Save();
-        }
+        StoreProgress();
     }
     void RestoreProgress(bool retry){
         var data=retry?saved:null;
+        stage=data?.stage??0;lane=data?.lane??0;directed=data?.directed??false;
+        access=data?.access??(chapter==1&&pumps);
+        if(data!=null){frequencies=data.frequencies;pumps=data.pumps;}
+        defeated.Clear();
+        if(data?.posts!=null)foreach(var id in data.posts)defeated.Add(id);
         checkpoint=data?.flags??0;savedPersonnel=data?.personnel??0;savedKills=data?.kills??0;
-        archive=data?.archive??false;pumps=data?.pumps??false;yard=data?.yard??false;
+        archive=data?.archive??false;if(chapter==0)pumps=data?.pumps??false;yard=data?.yard??false;
         savedBroken=data?.broken??0;
         clearedPosts.Clear();
         if(data!=null)foreach(var p in data.cleared)clearedPosts.Add(p);
@@ -87,7 +119,7 @@ public partial class Operation
         if(archive&&!yard&&Location.z> -8.7f){
             yard=true;YardGarrison();
             Checkpoint();
-            Say("Deck","Выход на палубу открыт. Отключи оба глушителя.");
+            Say("Split","Левый узел гасит свет. Правый блокирует вызов дронов.");
         }
         FallingParts();
     }

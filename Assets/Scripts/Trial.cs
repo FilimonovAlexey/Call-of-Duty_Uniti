@@ -7,12 +7,14 @@ using static UnityEngine.Mathf;
 public partial class Operation
 {
     // QA driver is dormant unless the player is launched with -inspectStation.
+    bool simulate;
     float autoYaw,autoPitch;
     bool autoJump,autoSprint,autoAim,autoFire,autoThrow,autoReload,autoPulse,autoInteract;
     Vector2 autoMove;
     
     string shotsPath;
     IEnumerator Capture(string name){
+        if(benchmark||simulate||HasArg("-noShots"))yield break;
         var target=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
         view.targetTexture=target;
         yield return null;
@@ -35,18 +37,29 @@ public partial class Operation
         shotsPath=Directory.GetParent(Application.dataPath).Parent.FullName+"/Shots/";
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-reverse")>=0)shotsPath+="Reverse/";
         if(HasArg("-veteran"))shotsPath+="Veteran/";
+        if(HasArg("-tour")||HasArg("-campaign"))shotsPath+=HasArg("-east")?"East/":"Voyage/";
         Directory.CreateDirectory(shotsPath);
-        Application.targetFrameRate=90;
-        Random.InitState(97);
-        yield return new WaitForSecondsRealtime(1.3f);
+        benchmark=HasArg("-benchmark");simulate=HasArg("-simulate");
+        Application.targetFrameRate=simulate?-1:90;
+        if(simulate){
+            Time.captureFramerate=45;
+            QualitySettings.vSyncCount=0;
+            view.enabled=false;
+        }
+        Random.InitState(HasArg("-seed2")?47:HasArg("-seed3")?167:97);
+        yield return new WaitForSeconds(1.3f);
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")<0)yield return Capture("01-Menu");
-        Veteran=HasArg("-veteran");NewRun();
+        Veteran=HasArg("-veteran");
+        if(HasArg("-sample")){yield return SamplePerformance();yield break;}
+        if(HasArg("-checks")){yield return SmokeChecks();yield break;}
+        if(HasArg("-tour")){yield return Voyage();yield break;}
+        NewRun();
         if(HasArg("-gear")){
             EndMovie();ResetPilot(V(0,.04f,-4),0);
             yard=archive=true;
             yield return InspectGear();Application.Quit();yield break;
         }
-        if(HasArg("-reverse"))EndMovie();
+        if(HasArg("-reverse")||HasArg("-skip"))EndMovie();
         else {
             yield return new WaitForSeconds(2.2f);yield return Capture("15-Approach");
             yield return new WaitForSeconds(3.56f);yield return Capture("16-Block");
@@ -60,17 +73,17 @@ public partial class Operation
         }
         autoYaw=autoPitch=0;autoMove=Vector2.zero;autoSprint=autoFire=autoAim=autoInteract=false;
         if(rounds<current.capacity){autoReload=true;yield return null;autoReload=false;yield return new WaitForSeconds(2.36f);}
-        yield return new WaitForSecondsRealtime(.45f);
+        yield return new WaitForSeconds(.45f);
         yield return Capture("02-Deck");
         autoAim=true;autoPitch=-5;autoYaw=-3;
-        yield return new WaitForSecondsRealtime(.47f);
+        yield return new WaitForSeconds(.47f);
         yield return Capture("03-Sight");
         autoAim=false;autoPitch=0;autoYaw=0;autoFire=true;
-        yield return new WaitForSecondsRealtime(.21f);
+        yield return new WaitForSeconds(.21f);
         autoFire=false;autoReload=true;yield return null;autoReload=false;
-        yield return new WaitForSecondsRealtime(.61f);
+        yield return new WaitForSeconds(.61f);
         yield return Capture("04-Reload");
-        yield return new WaitForSecondsRealtime(1.18f);
+        yield return new WaitForSeconds(1.18f);
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-quick")>=0){Application.Quit();yield break;}
         SetMode(Mode.Map);yield return Capture("05-Map");
         SetMode(Mode.Paused);yield return Capture("14-Pause");SetMode(Mode.Live);
@@ -113,7 +126,7 @@ public partial class Operation
             bool wait=n==a&&!Off(0)||n==b&&!Off(1)||n==relay&&!Done;
             if(!wait&&to.magnitude<.56f&&n<pts.Length-1){n++;continue;}
             var nearest=swarm.Where(d=>d!=linked&&d.hp>0&&!Physics.Linecast(Eye,d.t.position,Walls)&&Vector3.Distance(Eye,d.t.position)<30).OrderBy(d=>(d.t.position-Eye).sqrMagnitude).FirstOrDefault();
-            autoInteract=wait&&near>=0&&near<3;
+            autoInteract=wait&&near>=0&&near<3&&!waitRelease;
             autoJump=to.magnitude>1&&player.velocity.sqrMagnitude<2&&frame%30==0&&nearest==null;autoSprint=true;autoFire=autoAim=autoPulse=false;
             Vector3 gaze=to;
             Vector3 man=Vector3.zero;
@@ -141,6 +154,16 @@ public partial class Operation
             }
             Vector3 planar=Quaternion.Euler(0,-autoYaw,0)*to;
             autoMove=to.magnitude<.38f||autoAim?Vector2.zero:Vector2.ClampMagnitude(new Vector2(planar.x,planar.z),1);
+            // Use the quiet part of the defense to reload before crossing the exposed ramp.
+            autoReload=Defending&&download>.72f&&download<.89f&&rounds<18&&!autoFire;
+            if(Defending&&jammer.gameObject.activeSelf){
+                if(HasArg("-close"))ShutDoor();
+                else if(!autoAim&&HasArg("-antenna")){
+                    Vector3 v=jammer.position-Eye;
+                    autoYaw=Atan2(v.x,v.z)*Rad2Deg;autoPitch=-Asin(v.normalized.y)*Rad2Deg;
+                    autoAim=autoFire=true;
+                }
+            }
             if(!linkShot&&linked!=null){linkShot=true;yield return Capture("13-Override");}
             int image=n==a?0:n==b?1:n==relay?2:n==relay+3?3:n==relay+4?4:n==1?5:-1;
             if(image>=0&&!snapped[image]&&(to.magnitude<1.1f||autoFire||image==3)){
@@ -153,16 +176,19 @@ public partial class Operation
             yield return new WaitForSeconds(2.88f);yield return Capture("24-Departure");
             while(mode==Mode.Film)yield return null;
         }
-        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured} soldiers={personnel} covers={coverMoves} radio={radioCalls} flanks={flanks} intercepted={ambushed} archive={archive} pumps={pumps} broken={broken} profile={quality} veteran={Veteran} avgFPS={frame/(Time.realtimeSinceStartup-start):F1}");
-        if(mode!=Mode.Clear||!archive||pumps==reverse||broken==0||!restored||flags!=7)Debug.LogError("MISSION CHECK FAILED");
-        yield return new WaitForSecondsRealtime(1.7f);yield return Capture("12-Final");
-        yield return new WaitForSecondsRealtime(.34f);
+        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured} soldiers={personnel} covers={coverMoves} radio={radioCalls} flanks={flanks} intercepted={ambushed} archive={archive} pumps={pumps} broken={broken} cutSignal={cutSignal} shutter={shutter} phase={phaseTwo} profile={quality} veteran={Veteran} avgFPS={frame/(Time.realtimeSinceStartup-start):F1}");
+        if(HasArg("-close")&&!shutter||HasArg("-antenna")&&!cutSignal||!phaseTwo)Debug.LogError("DEFENSE FAILED");
+        if(mode!=Mode.Clear||!archive||pumps==SkipPumps||broken==0||!restored||flags!=7)Debug.LogError("MISSION CHECK FAILED");
+        yield return new WaitForSecondsRealtime(.3f);yield return Capture("12-Final");
+        if(HasArg("-campaign")&&mode==Mode.Clear){yield return Voyage();yield break;}
+        yield return new WaitForSecondsRealtime(.17f);
         Application.Quit();
     }
 
     static bool HasArg(string flag)=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),flag)>=0;
+    bool SkipPumps=>HasArg("-skipPumps")||(!HasArg("-rescue")&&HasArg("-reverse"));
     IEnumerator ServiceTrial(){
-        bool reverse=HasArg("-reverse");
+        bool reverse=SkipPumps;
         var path=reverse?new[]{V(-11,0,-42),V(-11,0,-37.5f),V(-11,0,-30),V(-10.45f,0,-25.65f),
             V(-10.45f,0,-30),V(0,0,-30),V(0,0,-13),V(0,0,-5.1f)}
             :new[]{V(0,0,-35.93f),V(0,0,-30),V(-10.45f,0,-30),V(-10.45f,0,-25.65f),

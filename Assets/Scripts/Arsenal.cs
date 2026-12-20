@@ -26,7 +26,7 @@ public partial class Operation
     };
     Weapon current=>kits[slot];
     int slot, requested;
-    float swap, kickClock, Cycle=1, climb, attachment;
+    float swapLength=.43f,swap, kickClock, Cycle=1, climb, attachment;
     bool dry, continuing, heldFire, changed;
     bool quiet, grip, magnify;
     bool Silenced=>quiet&&slot!=2;
@@ -117,12 +117,12 @@ public partial class Operation
     }
     void ChangeTo(int index){
         if(slot==index||swap>0||grenadeTime>0||climb>0)return;
-        reload=0;requested=index;swap=.43f;changed=false;Sound("switch_004",.51f);
+        reload=0;requested=index;swap=swapLength=index==1?.235f:index==3?.52f:.41f;changed=false;Sound("switch_004",.51f);
     }
     void SelectGear(){
         if(swap>0){
             swap=Max(0,swap-Dt);
-            if(!changed&&swap<.225f){changed=true;Equip(requested);Sound("impactMetal_light_001",.38f);}
+            if(!changed&&swap<swapLength*.52f){changed=true;Equip(requested);Sound("impactMetal_light_001",.38f);}
             return;
         }
         if(automatic||grenadeTime>0||climb>0)return;
@@ -139,7 +139,7 @@ public partial class Operation
     }
     void StartLoad(bool more=false){
         dry=rounds==0;continuing=more;
-        Cycle=current.change+(dry&&slot!=2?.44f:0);
+        Cycle=current.change+(dry&&slot!=2?.38f:0);
         reload=Cycle;
         if(slot==2)At("Breech",Eye,.56f,1.32f);
     }
@@ -169,10 +169,12 @@ public partial class Operation
         float pull=Ease(.18f,.41f,cycle)*(1-Ease(.49f,.697f,cycle));
         float rack=dry&&slot!=2?Ease(.75f,.84f,cycle)*(1-Ease(.84f,.95f,cycle)):0;
         float pump=Ease(.14f,.31f,kickClock)*(1-Ease(.39f,.54f,kickClock));
-        float lift=Sin(swap*PI/.43f);
+        float lift=Sin(swap*PI/swapLength);
         float vault=Sin(climb*PI);
         float dip=Sin(grenadeTime/.61f*PI)+Sin(attachment/.32f*PI)*.47f;
         float free=1-zoom;
+        float draw=requested==1?lift:0;
+        float slap=dry&&slot!=2?Ease(.58f,.69f,cycle)*(1-Ease(.69f,.79f,cycle)):0;
         var rest=slot switch {1=>V(.132f,-.173f,.381f),2=>V(.183f,-.189f,.427f),3=>V(.183f,-.218f,.415f),_=>V(.164f,-.211f,.385f)};
         float depth=slot switch{1=>.406f,2=>.376f,3=>.412f,_=>magnify?.337f:.284f};
         if(slot==2&&reload>0){
@@ -181,13 +183,13 @@ public partial class Operation
             grab=c;
         }
         gun.localPosition=.35f*(Vector3.Lerp(rest,V(0,-current.sight,depth),zoom)+
-            V((.009f*Sin(step)*bob-.0044f*swayX)*free+.011f*c+.066f*sprint+.08f*vault,
-            (.008f*Cos(step*2)*bob+.003f*Sin(run*2)+.0045f*swayY)*free+.019f*sprint+.012f*rifleKick-.16f*dip+.107f*c-.38f*lift-.19f*vault,
+            V((.009f*Sin(step)*bob-.0044f*swayX)*free+.011f*c+.066f*sprint+.08f*vault-.12f*draw,
+            (.008f*Cos(step*2)*bob+.003f*Sin(run*2)+.0045f*swayY)*free+.019f*sprint+.012f*rifleKick-.16f*dip+.107f*c+.024f*slap-.38f*lift-.19f*vault,
             -.017f*rifleKick+.043f*sprint+.127f*c+.1f*lift));
         gun.localRotation=Quaternion.Euler((-3.2f+1.28f*Cos(step*2)*bob-39*sprint)*free-2.1f*rifleKick-8*c+dip*24+lift*39+vault*32,
             (-10-13*sprint-swayX*.57f)*free-c*19+15*lift,
-            (-3+swayX*.36f-sprint*25)*free-c*(slot==2?71:47)-slide*21-26*lift);
-        magazine.localPosition=V(-.022f,-.213f,-.034f)*pull;
+            (-3+swayX*.36f-sprint*25)*free-c*(slot==2?71:47)-slide*21-26*lift-17*draw+5*slap);
+        magazine.localPosition=V(-.022f,dry?-.31f:-.213f,-.034f)*pull+up*(.012f*slap);
         magazine.localRotation=Quaternion.Euler(0,pull*14,pull*-13);
         float action=slot==2?pump:slot==3?Ease(.21f,.42f,kickClock)*(1-Ease(.56f,.76f,kickClock)):Clamp01(rifleKick*1.8f);
         if(slot==1&&rounds==0)action=1-Ease(.79f,.86f,cycle);
@@ -203,7 +205,7 @@ public partial class Operation
             cargo=magazine.localPosition+V(-.034f,-.022f,-.068f);
             if(!continuing)grab*=Ease(0,.24f,cycle);
         }
-        grasp=Vector3.Lerp(grasp,cargo,grab);
+        grasp=Vector3.Lerp(grasp,cargo,grab)+V(-.1f,-.05f,.06f)*draw;
         grasp=Vector3.Lerp(grasp,V(-.074f,-.006f,-.11f-rack*.065f),rack);
         grasp=Vector3.Lerp(grasp,V(-.32f,-.07f,.26f),vault);
         float flex=.83f-.58f*Sin(grab*PI)-.66f*vault;

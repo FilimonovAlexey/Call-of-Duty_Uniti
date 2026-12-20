@@ -9,7 +9,7 @@
 - Пилот использует [ru_RU-denis-medium](https://huggingface.co/rhasspy/piper-voices/blob/929396f9d01ab9078f9c29ef519c25d9d4940258/ru/ru_RU/denis/medium/MODEL_CARD).
 - Механик использует [ru_RU-dmitri-medium](https://huggingface.co/rhasspy/piper-voices/blob/929396f9d01ab9078f9c29ef519c25d9d4940258/ru/ru_RU/dmitri/medium/MODEL_CARD).
 
-В карточках обеих голосовых моделей указана лицензия CC0 для исходных наборов записей. Модели взяты из репозитория [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/929396f9d01ab9078f9c29ef519c25d9d4940258). Дождь, гром, механизмы, разрушение стекла и щитов синтезированы в `Tools/soundscape.py`. Служебный блок, резервные насосы и катер построены в `Assets/Editor/Intake.cs`.
+В карточках обеих голосовых моделей указана лицензия CC0 для исходных наборов записей. Модели взяты из репозитория [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/929396f9d01ab9078f9c29ef519c25d9d4940258). Дождь, гром, механизмы, разрушение стекла и щитов синтезированы в `Tools/soundscape.py`. Служебный блок, резервные насосы и катер построены в `Assets/Editor/Intake.cs`. Геометрия мыса, маяка, ледокола и конвоя для 2.0 создаётся в `Assets/Editor/North.cs` и `Assets/Editor/Drift.cs`. Новые реплики в 2.0 синтезированы теми же двумя голосами.
 
 ## Бойцы, руки и механика оружия в версии 0.3
 

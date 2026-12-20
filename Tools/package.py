@@ -3,6 +3,7 @@ from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 import re
 import shutil
+import sys
 
 build = Path("Build")
 assert (build / "Breakwater.exe").is_file()
@@ -31,12 +32,17 @@ def pack(name, folders, base, required):
         assert all(path in check.namelist() for path in required)
         print(name,len(check.namelist()),Path(name).stat().st_size)
 
-pack("Breakwater-Windows-x64.zip",[build],build,["Breakwater.exe","UnityPlayer.dll",
+if '--project-only' not in sys.argv:
+    pack("Breakwater-Windows-x64.zip",[build],build,["Breakwater.exe","UnityPlayer.dll",
     "Breakwater_Data/data.unity3d","Licenses/inter-OFL.txt"])
-pack("Breakwater-Unity.zip",["Assets","ProjectSettings","Tools","Packages","Licenses","docs/screenshots","README.md",".gitignore",".gitattributes"],Path("."),
+if '--windows-only' not in sys.argv:
+    pack("Breakwater-Unity.zip",["Assets","ProjectSettings","Tools","Packages","Licenses","docs","README.md",".gitignore",".gitattributes"],Path("."),
     ["Assets/Scenes/Breakwater.unity","Tools/Breakwater.blend","Tools/Armoury.blend","Tools/Rigs/arms.rig",
      "Assets/Station/run_rifle.anim","Tools/Rigs/figure.rig","Packages/manifest.json","ProjectSettings/ProjectVersion.txt",
      "Assets/Station/Service block.asset","Assets/Station/Lifeboat.asset","Assets/Editor/Intake.cs",
      "Assets/Scripts/Recovery.cs","Assets/Scripts/Direction.cs","Assets/Scripts/Storm.cs","Assets/Scripts/Breach.cs",
      "Assets/Resources/Sound/VOLogbook.ogg","Assets/Resources/Sound/VOSafe.ogg","Assets/Resources/Sound/VOLost.ogg",
+     "Assets/Editor/North.cs","Assets/Editor/Drift.cs","Assets/Scripts/Campaign.cs",
+     "Assets/Shaders/Shaft.shader","Assets/Resources/Sound/VOHome.ogg","Tools/check_campaign.py",
+     "docs/RELEASE-2.0.md","docs/TESTS-2.0.md",
      *screenshots])

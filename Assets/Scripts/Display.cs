@@ -55,23 +55,32 @@ public partial class Operation
         RectFill(0,0,W*.64f,H,Opacity(ink,.52f),fade);
         float x=W*.069f,y=Y-188;
         Insignia(x,76);
-        Label("58° 42′ С. Ш.    01° 12′ В. Д.       /       19:46",W-x,83,14,paper,mono,2);
-        if(settings){Controls(x,Y-238);if(Button(x,Y+221,411,"НАЗАД","ESC",true)){settings=false;SavePreferences();}return;}
+        if(!settings)Label("58° 42′ С. Ш.    01° 12′ В. Д.       /       19:46",W-x,83,14,paper,mono,2);
+        if(chaptersOpen){ChapterMenu(x,y);return;}
+        if(confirmReset){
+            Label("НАЧАТЬ ЗАНОВО?",x,y+64,61,paper,title);
+            Label("Текущая контрольная точка будет заменена.",x,y+146,20,gold);
+            if(Button(x,y+214,420,"ВЕРНУТЬСЯ","ESC",true))confirmReset=false;
+            if(Button(x,y+276,420,"НАЧАТЬ НОВУЮ КАМПАНИЮ","[N]")){confirmReset=false;NewRun();}
+            return;
+        }
+        if(settings){RectFill(0,0,W,H,Opacity(ink,.78f));Options(X+60,Y-368);Controls(x,Y-238);if(Button(x,Y+221,411,"НАЗАД","ESC",true)){settings=false;SavePreferences();}return;}
         RectFill(x,y-9,46,3,gold);
-        Label("СЕВЕРНОЕ МОРЕ    /    ПЛАТФОРМА «КЕСТРЕЛ»",x+62,y-8,15,gold,mono);
+        Label("СЕВЕРНЫЙ КОНТУР    /    КАМПАНИЯ",x+62,y-8,15,gold,mono);
         Label("ВОЛНОЛОМ",x-5,y+74,112,paper,title);
-        Label("Шесть человек заперты под палубой.",x,y+170,20,paper);
-        Label("Найдите источник сигнала бедствия.",x,y+200,20,paper);
+        Label(saved!=null?"Глава 0"+(saved.chapter+1)+"    /    "+chapters[saved.chapter]:"Шесть человек заперты под палубой.",x,y+170,20,paper);
+        Label(saved!=null?"Последняя точка    /    "+Clock(saved.time):"Найдите источник сигнала бедствия.",x,y+200,20,paper);
         float row=y+246;
         if(saved!=null){
-            if(Button(x,row,392,"ПРОДОЛЖИТЬ","ENTER   ›",true)){Resume();return;}
+            if(Button(x,row,392,"ПРОДОЛЖИТЬ","ENTER   ›",true)){MenuResume();return;}
             row+=58;
         }
-        if(Button(x,row,392,saved==null?"НАЧАТЬ МИССИЮ":"НАЧАТЬ ЗАНОВО",saved==null?"ENTER   ›":"[N]",saved==null)){NewRun();return;}
+        if(Button(x,row,392,saved==null?"НАЧАТЬ КАМПАНИЮ":"НАЧАТЬ ЗАНОВО",saved==null?"ENTER   ›":"[N]",saved==null)){RequestNew();return;}
         if(Button(x,row+58,392,"СЛОЖНОСТЬ",Veteran?"ВЕТЕРАН   [V]":"БОЕЦ   [V]"))Veteran=!Veteran;
         if(Button(x,row+116,392,"НАСТРОЙКИ","[F1]"))settings=true;
+        if(Button(x,row+174,392,"ВЫБОР ГЛАВЫ","[L]"))chaptersOpen=true;
         if(Button(x,H-92,168,"ВЫХОД","ESC"))QuitGame();
-        Label(Application.version+"    /    ОДИНОЧНАЯ МИССИЯ",W-x,H-68,14,paper,mono,2);
+        Label(Application.version+"    /    СЕВЕРНЫЙ КОНТУР",W-x,H-68,14,paper,mono,2);
     }
     void QuitGame(){
         SavePreferences();Application.Quit();
@@ -81,19 +90,19 @@ public partial class Operation
     }
     void Controls(float x,float y){
         Label("УПРАВЛЕНИЕ",x,y,36,paper,title);
-        string[] a={"W A S D  /  SHIFT","ПРОБЕЛ  /  C","ЛКМ  /  ПКМ","1 – 4  /  КОЛЕСО","T  /  B  /  X","R  /  G","Q  /  E","TAB  /  ESC"};
+        string[] a={"WASD / SHIFT","ПРОБЕЛ / "+binds[4],"ЛКМ  /  ПКМ","1–4 / КОЛЕСО","T  /  B  /  X",binds[3]+"  /  "+binds[2],binds[1]+"  /  "+binds[0],"TAB  /  ESC"};
         string[] b={"Движение и спринт","Прыжок, перелезание / подкат","Огонь и прицел","Смена оружия","Глушитель, рукоятка, оптика","Перезарядка и граната","ЭМИ и взаимодействие","Карта и пауза"};
         for(int i=0;i<a.Length;i++){
             Label(a[i],x,y+54+i*32,16,gold,mono);
-            Label(b[i],x+166,y+54+i*32,17,paper);
+            Label(b[i],x+194,y+54+i*32,17,paper);
         }
         Label("F2  /  ГРАФИКА",x,y+310,16,gold,mono);
-        Label(presets[quality]+"     /     F3   FPS",x+166,y+310,16,paper,mono);
+        Label(presets[quality]+"     /     F3   FPS",x+194,y+310,16,paper,mono);
         sensitivity=.018f+Slider(x,y+350,"Чувствительность",(sensitivity-.018f)/.192f)*.192f;
         masterVolume=Slider(x,y+399,"Громкость",masterVolume);AudioListener.volume=masterVolume;
     }
     float Slider(float x,float y,string name,float value){
-        Label(name,x,y,16,paper);Label(RoundToInt(value*100).ToString("00"),x+411,y,16,gold,mono,2);
+        Label(name,x,y,16,paper);if(!name.StartsWith("Поле"))Label(RoundToInt(value*100).ToString("00"),x+411,y,16,gold,mono,2);
         RectFill(x,y+20,411,5,Opacity(gray,.33f));RectFill(x,y+20,value*411,5,gold);RectFill(x+value*411-4,y+15,8,15,paper);
         if(!automatic&&mouse!=null&&mouse.leftButton.isPressed&&new Rect(x-14,y+6,439,36).Contains(pointer))
             value=Clamp01((pointer.x-x)/411);
@@ -102,16 +111,23 @@ public partial class Operation
     void Panel(){
         RectFill(0,0,W,H,Opacity(ink,mode==Mode.Paused?.87f:.76f));
         if(mode==Mode.Paused){
+            if(settings){
+                Options(X+48,Y-368);Controls(W*.144f,Y-229);
+                if(Button(W*.144f,Y+225,411,"НАЗАД","ESC")){settings=false;SavePreferences();}
+                return;
+            }
             Label("ПАУЗА",W*.144f,Y-176,79,paper,title);
             Label(Goal(),W*.144f,Y-80,18,gold);
             if(Button(W*.144f,Y-8,386,"ПРОДОЛЖИТЬ","ESC",true)){SavePreferences();SetMode(Mode.Live);}
             if(Button(W*.144f,Y+51,386,"С КОНТРОЛЬНОЙ ТОЧКИ","R")){SavePreferences();Begin(true);}
             if(Button(W*.144f,Y+110,386,"ГЛАВНОЕ МЕНЮ","M")){SavePreferences();SetMode(Mode.Brief);}
             if(Button(W*.144f,Y+169,386,"ВЫХОД ИЗ ИГРЫ",""))QuitGame();
+            if(Button(W*.144f,Y+229,386,"НАСТРОЙКИ","F1")){settings=true;}
             Controls(X+82,Y-215);return;
         }
         bool win=mode==Mode.Clear;
-        Label(win?"ПАКЕТ ДОСТАВЛЕН   /   БОРТ 06":"СИГНАЛ ПОТЕРЯН   /   КЕСТРЕЛ 09",X,Y-185,17,win?blue:orange,mono,1);
+        if(win){Debrief();return;}
+        Label(win?"ПАКЕТ ДОСТАВЛЕН   /   БОРТ 06":"СИГНАЛ ПОТЕРЯН   /   "+chapters[chapter],X,Y-185,17,win?blue:orange,mono,1);
         Label(win?"ЭВАКУАЦИЯ ЗАВЕРШЕНА":"ОПЕРАТОР ПОТЕРЯН",X,Y-93,79,paper,title,1);
         Label($"ВРЕМЯ   {Clock(run)}     БОЙЦЫ   {personnel:00}     ДРОНЫ   {kills:00}     ТОЧНОСТЬ   {(shots==0?0:100*hits/shots)}%",X,Y+13,19,paper,mono,1);
         if(win)Label(pumps?"Все шестеро вышли из отсека. Катер на связи.":"Сигнал передан. Судьба экипажа неизвестна.",X,Y+71,20,pumps?blue:gold,body,1);
@@ -122,6 +138,7 @@ public partial class Operation
         if(!win&&Button(X-215,Y+191,430,"ГЛАВНОЕ МЕНЮ",""))SetMode(Mode.Brief);
     }
     string Goal(){
+        if(chapter>0)return ChapterGoal();
         if(!archive)return "Найдите журнал в архиве";
         if(!yard)return "Выйдите на палубу 09";
         if(!Open)return "Отключите глушители   "+(flags==0?"0":"1")+" / 2";
@@ -138,7 +155,12 @@ public partial class Operation
         Vector3 q=view.WorldToScreenPoint(target);
         float x=q.x/uiScale,y=H-q.y/uiScale;
         if(q.z<0){x=x<X?W:0;y=Y;}
-        if(zoom>.5f&&Abs(x-X)<121&&Abs(y-Y)<109)return;
+        if(zoom>.5f&&Abs(x-X)<121&&Abs(y-Y)<109){
+            if(k=="+"&&directed&&chapter==2&&!small){
+                Stroke(x,y,21,2,0,blue);Stroke(x,y,2,21,0,blue);
+            }
+            return;
+        }
         float xx=Clamp(x,39,W-39),yy=Clamp(y,139,H-180);
         int dist=RoundToInt(Vector3.Distance(Location,target));
         if(small){
@@ -151,7 +173,7 @@ public partial class Operation
     void Hud()
     {
         if(hp<65||hitTime>3.21f)RectFill(0,0,W,H,new Color(.71f,.043f,.019f,Clamp01((69-hp)/73+Max(0,hitTime-3.2f)*.81f)),edge);
-        if(empFlash>0)RectFill(0,0,W,H,Opacity(blue,empFlash*.7f),edge);
+        if(empFlash>0&&!reduceFlash)RectFill(0,0,W,H,Opacity(blue,empFlash*.7f),edge);
         if(hitTime>2.46f){
             float a=impactSide*Deg2Rad;
             Stroke(X+Sin(a)*129,Y-Cos(a)*129,67,5,impactSide,Opacity(orange,Clamp01(hitTime-2.46f)));
@@ -160,8 +182,8 @@ public partial class Operation
         RectFill(330,30,182,92,Opacity(ink,.89f),fade);
         RectFill(X-243,23,486,52,Opacity(ink,.72f));
         RectFill(45,47,3,52,gold);
-        Label(!yard?"01    /    СИГНАЛ":!Open?"02    /    ПОМЕХИ":!Done?"03    /    СВЯЗЬ":"04    /    ЭВАКУАЦИЯ",62,56,15,gold,mono);
-        if(pumpAvailable){
+        Label(chapter>0?"0"+(chapter+1)+"    /    "+chapters[chapter]:!yard?"01    /    СИГНАЛ":!Open?"02    /    ПОМЕХИ":!Done?"03    /    СВЯЗЬ":"04    /    ЭВАКУАЦИЯ",62,56,15,gold,mono);
+        if(chapter==0&&pumpAvailable){
             RectFill(43,127,316,32,Opacity(ink,.79f));
             Label("P   /   Включите насосы",56,143,15,blue,mono);
         }
@@ -171,7 +193,7 @@ public partial class Operation
             RectFill(62,111,224,5,Opacity(ink,.8f));RectFill(62,111,224*download,5,blue);
             Label(RoundToInt(download*100)+"%",302,112,14,paper,mono);
         }
-        if(linked!=null)Label("ДРОН   /   "+CeilToInt(linked.friendly)+" с",W-49,116,16,blue,mono,2);
+        TacticalDisplay();
         Label("КАРТА    [TAB]",W-49,55,14,paper,mono,2);
         Label(Clock(run),W-49,83,18,paper,mono,2);
         int bearing=RoundToInt(Repeat(yaw,360))%360;
@@ -185,6 +207,7 @@ public partial class Operation
             }
         }
         RectFill(X-2,29,4,14,gold);Label(bearing.ToString("000"),X,59,16,gold,mono,1);
+        if(chapter==0){
         if(pumpAvailable)Marker(ballast.position+up*2.51f,"P",blue);
         if(!archive)Marker(recorder.position+up*2.51f,"D",gold);
         else if(!yard)Marker(V(0,2,-8.1f),"09",gold);
@@ -193,6 +216,7 @@ public partial class Operation
             if(!Off(1))Marker(terms[1].position+up*3,"B",gold);
         }else if(!Done)Marker(terms[2].position+up*2.6f,"C",gold);
         else Marker(extraction+up*1.2f,"H",blue);
+        }
         foreach(var item in supply)
             if(item.gameObject.activeSelf&&(item.position-Eye).magnitude<(reserve<31?55:11))Marker(item.position+up*1.34f,"+",blue,reserve>=31);
         foreach(var d in swarm){
@@ -249,18 +273,22 @@ public partial class Operation
             Stroke(X+Cos(a)*16,Y+Sin(a)*16,12,killMark?3:2,a*Rad2Deg,killMark?orange:weakMark?gold:paper);
         }
         if(near>=0&&reload==0){
-            RectFill(X-166,Y+75,332,54,ink);Tag("E",X-139,Y+102,gold);
-            string action=near==6?"Включить насосы":near==5?"Забрать журнал":near==4?"Перехватить дрон":near==3?"Пополнить запасы":near==Relay?"Передать координаты":"Отключить глушитель";
+            RectFill(X-166,Y+75,332,54,ink);Tag(Hint(Key.E),X-139,Y+102,gold);
+            string action=near>=10?ActionText():near==6?"Включить насосы":near==5?"Забрать журнал":near==4?"Перехватить дрон":near==3?"Пополнить запасы":near==Relay?"Передать координаты":"Отключить глушитель";
+            if(near==Relay&&!pumps){
+                Label("Передача закроет доступ к насосам. Экипаж останется внизу.",X,Y+158,17,gold,body,1);
+                if(warned)action=waitRelease?"Отпустите клавишу":"Подтвердить передачу";
+            }
             Label(action,X-113,Y+100,18,paper);
             RectFill(X-166,Y+127,332*hold,3,gold);
         }else if(reload>0||rounds<=current.capacity/4){
-            Label(reload>0?"ПЕРЕЗАРЯДКА":reserve==0?"НАЙДИТЕ СНАБЖЕНИЕ":"[R]   ПЕРЕЗАРЯДКА",X,Y+112,15,gold,mono,1);
+            Label(reload>0?"ПЕРЕЗАРЯДКА":reserve==0?"НАЙДИТЕ СНАБЖЕНИЕ":"["+binds[3]+"]   ПЕРЕЗАРЯДКА",X,Y+112,15,gold,mono,1);
             if(reload>0)RectFill(X-66,Y+133,132*(1-reload/Cycle),2,paper);
         }
         if(captionLife>0){
             RectFill(X-360,H-201,720,63,Opacity(ink,.88f));
             Label(caller,X,H-185,13,blue,mono,1);
-            Label(caption,X,H-158,17,paper,body,1);
+            Label(caption,X,H-158,largePrint?22:17,paper,body,1);
         }else if(noticeTime>.01f&&zoom<.6f){
             RectFill(X-365,H-164,730,42,Opacity(ink,.915f));RectFill(X-365,H-164,3,42,blue);
             Label(noticeName,X-346,H-143,15,blue,mono);
@@ -273,9 +301,9 @@ public partial class Operation
             RectFill(133+i*34,H-115,31,9,Opacity(ink,.89f));
             RectFill(133+i*34,H-115,31*Clamp01((hp-i*20)/20),9,hp<32?orange:paper);
         }
-        Tag("Q",62,H-61,emp>0?gray:blue);
+        Tag(Hint(Key.Q),62,H-61,emp>0?gray:blue);
         Label(emp>0?"ЭМИ  "+CeilToInt(emp)+" с":"ЭМИ",85,H-62,16,emp>0?gray:blue,mono);
-        Tag("G",209,H-61,paper);Label("ГРАНАТЫ  "+grenades,232,H-62,16,paper,mono);
+        Tag(Hint(Key.G),209,H-61,paper);Label("ГРАНАТЫ  "+grenades,232,H-62,16,paper,mono);
         RectFill(W-265,H-152,265,130,Opacity(ink,.6f));
         Label($"[{slot+1}]  {current.name}   /   {current.action}",W-52,H-128,15,paper,mono,2);
         string mods=(Silenced?"БЕСШУМНО  ":"")+(Supported?"УПОР  ":"")+(magnify&&(slot==0||slot==3)?"ЗУМ+":"");
@@ -287,6 +315,7 @@ public partial class Operation
         for(int i=0;i<current.capacity;i++)RectFill(W-228+i*spacing,H-38,spacing-2,6,i<rounds?gold:Opacity(gray,.37f));
     }
     void Chart(){
+        if(chapter>0){ChapterMap();return;}
         RectFill(0,0,W,H,Opacity(ink,.971f));
         float o=X-170,b=Y+136,k=5.45f;
         void Deck(float x,float z,float w,float h,Color color)=>RectFill(o+(x-w*.5f)*k,b-(z+h*.5f)*k,w*k,h*k,color);
@@ -316,10 +345,10 @@ public partial class Operation
         Label(Goal(),X+109,Y-157,22,gold);
         string[] rows={"D          Журнал в архиве","P          Насосы  /  по желанию","A  /  B    Глушители","C          Рубка связи","H          Эвакуация","+          Снабжение"};
         for(int i=0;i<rows.Length;i++)Label(rows[i],X+109,Y-103+i*34,17,i==1||i>=4?blue:gold,mono);
-        Label("Q глушит дронов в радиусе 18 м.",X+109,Y+113,18,paper);
+        Label(binds[1]+" глушит дронов в радиусе 18 м.",X+109,Y+113,18,paper);
         Label("Затем наведите прицел на лёгкий дрон",X+109,Y+144,18,paper);
-        Label("и зажмите E, чтобы перехватить его.",X+109,Y+175,18,paper);
-        Label("Стекло и щиты с крестом можно разбить.",X+109,Y+206,18,paper);
+        Label("и зажмите "+binds[0]+", чтобы перехватить его.",X+109,Y+175,18,paper);
+        Label(binds[6]+"  ОБЗОР    "+binds[7]+"  СЕКТОР    "+binds[8]+"  РЕЛЕ",X+109,Y+206,16,blue,mono);
         Label("ОТПУСТИТЕ TAB, ЧТОБЫ ВЕРНУТЬСЯ",X+109,Y+253,15,gray,mono);
     }
 }
