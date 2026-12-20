@@ -90,18 +90,27 @@ public static partial class StationBuilder
         s.Finish();
     }
     static void Bastion(Section s,Vector3 p,float r,float h,int seed){
+        int n=r>20?18:24,layers=r>20?5:7;
         Vector3 Tip(int j,int row){
-            float a=(j%9)*2*PI/9;
-            float k=r*(1+.14f*Sin(j%9*31+seed)-row*.22f);
-            return p+V(k*Cos(a)+row*.31f,(h*(.5f*row+.084f*Sin(j%9*73+seed+row))),k*Sin(a));
+            j%=n;
+            float t=row/(float)layers,a=j*2*PI/n+.048f*Sin(seed+row*1.7f);
+            float k=r*(1+.135f*Sin(j*31+seed)+.084f*Cos(3*a+seed)+.088f*Sin(11*j+2.8f*row)-.61f*t*t);
+            float relief=.081f*Sin(j*3.7f+seed)+.047f*Cos(j*9+row+seed);
+            return p+V(k*Cos(a)+r*.16f*t*Cos(seed),h*(t+relief),k*Sin(a)+r*.13f*t*Sin(seed));
         }
-        for(int j=0;j<9;j++){
-            for(int k=0;k<2;k++)s.Face("Cliff",Tip(j,k),Tip(j,k+1),Tip(j+1,k+1),Tip(j+1,k));
-            s.Face("Cliff",Tip(j,2),p+up*(h*1.07f),p+up*(h*1.07f),Tip(j+1,2));
+        for(int j=0;j<n;j++){
+            for(int k=0;k<layers;k++){
+                var a=Tip(j,k);var b=Tip(j,k+1);var c=Tip(j+1,k+1);var d=Tip(j+1,k);
+                string m=b.y< -1?"Tidal rock":"Cliff";
+                s.Face(m,a,b,c,c);s.Face(m,a,c,d,d);
+            }
+            var peak=p+up*(h*1.098f);
+            s.Face("Cliff",Tip(j,layers),peak,peak,Tip(j+1,layers));
         }
     }
     static void BuildCape(){
-        Surface("Cliff","5F7181",.01f,.32f,"concrete_wall_008",.17f,1.9f);
+        Surface("Cliff","C9DCFA",.01f,.47f,"rock_face_03",.112f,1.47f);
+        Surface("Tidal rock","7892B4",.01f,.76f,"rock_face_03",.14f,1.2f);
         FloorPlate("Skarv quay",0,0,15,40,118);
         var s=new Section("Skarv cliffs",station);
         s.Box("Piers",V(0,-3,15),V(39.9f,5.5f,117.9f));
@@ -112,7 +121,7 @@ public static partial class StationBuilder
         }
         Rail(s,V(-20,0,-44),V(20,0,-44));Rail(s,V(-20,0,74),V(20,0,74));
         for(int j=0;j<6;j++)Bastion(s,V(0,-3,-16+6*j),7.6f,12+3*Sin(j*21),j);
-        s.Box("Cliff",V(0,3,-2),V(14.8f,6,36),true);
+        s.Box("Cliff",V(0,1.88f,-2),V(14.8f,3.76f,36),true);
         s.Box("Piers",V(-13.7f,3.55f,-2),V(12.6f,.62f,36),true);
         s.Box("Cliff",V(-18,1.67f,-2),V(4,3.34f,36),true);
         var door=new Section("Tunnel seal",station,V(-11.7f,0,-20));
@@ -123,8 +132,7 @@ public static partial class StationBuilder
             float z=-19.7f+4.3f*i;
             s.Box("Steel",V(-11.7f,3.08f,z),V(8.6f,.42f,.22f));
             foreach(int d in signs)s.Box("Graphite",V(-11.7f+4.1f*d,1.52f,z),V(.32f,3.08f,.46f),true);
-            s.Box("LED",V(-12,2.84f,z),V(2.3f,.08f,.12f));
-            if(i%2==0)Lamp(station,V(-12,2.64f,z),"55CEE9",46,7);
+            Fixture(ShipFitting.Type.Strip,V(-12,2.776f,z),0,i==3||i==7);
         }
         for(int j=0;j<3;j++)s.Pipe(j==1?"Paint":"Steel",V(-15,2.1f+j*.31f,-20),V(-15,2.1f+j*.31f,16),.128f);
         s.Box("Night",V(-11.7f,3.88f,-20),V(9,1,.5f));s.Text("01    /    ACCESS",V(-11.7f,3.88f,-20.28f),.44f);
@@ -181,7 +189,7 @@ public static partial class StationBuilder
             s.Box("Petrol",V(-15.36f,.045f,z),V(.35f,.09f,1.05f));
             s.Box("LED",V(-15.36f,.1f,z),V(.11f,.024f,.69f));
         }
-        s.Text("03",tower+V(0,2.5f,-3.89f),1.26f,0,"1E293B");
+        CapeOutfit();
         for(int j=0;j<24;j++){
             float a=PI*j/12;
             s.Box("Amber",V(4*Sin(a),.028f,68+4*Cos(a)),V(.7f,.022f,.16f),false,Quaternion.Euler(0,a*Rad2Deg,0));

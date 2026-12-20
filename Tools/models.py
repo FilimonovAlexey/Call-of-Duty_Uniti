@@ -178,6 +178,8 @@ for i,c in enumerate(bpy.context.scene.collection.children):
     if c.name in ['Wasp','Fan','Petrel','Rotor']: c.hide_viewport=True
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'Tools'/'Breakwater.blend'))
 for file in sorted(work.glob('*/*.gltf')):
+    if file.stem in ('lifebuoy','tool_cart','coast_rocks_02','rock_07','boulder_01'):
+        continue  # marine.py supplies distance meshes for these scans.
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bpy.ops.import_scene.gltf(filepath=str(file))
     objs[:]=[o for o in bpy.context.scene.objects if o.type=='MESH']

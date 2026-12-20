@@ -53,10 +53,12 @@ def download(name):
 skies=['industrial_sunset_puresky']
 textures={k:'1k' for k in 'concrete_wall_008 rusty_metal_04 corrugated_iron_02 metal_plate_02 denim_fabric_05 leather_white box_profile_metal_sheet'.split()}
 textures.update({'hangar_concrete_floor':'2k','concrete_floor_worn_02':'2k'})
+textures.update(rock_face_03='2k',blue_metal_plate='2k',rusty_painted_metal='1k')
+marine_props='lifebuoy tool_cart coast_rocks_02 rock_07 boulder_01'.split()
 props='old_military_crate concrete_road_barrier_02 barrel_03 utility_box_02 portable_generator propane_tank industrial_pastic_container power_box_01'.split()
 sounds=['impact-sounds','sci-fi-sounds','interface-sounds']
 fonts={'oswald':'Oswald[wght].ttf','ibmplexmono':'IBMPlexMono-Medium.ttf','inter':'Inter[opsz,wght].ttf'}
 if __name__=='__main__':
-    with concurrent.futures.ThreadPoolExecutor(5) as ex:list(ex.map(download,skies+list(fonts)+sounds+props+list(textures)))
+    with concurrent.futures.ThreadPoolExecutor(5) as ex:list(ex.map(download,skies+list(fonts)+sounds+props+marine_props+list(textures)))
 
 

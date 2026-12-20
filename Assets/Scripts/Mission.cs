@@ -65,6 +65,7 @@ public partial class Operation
     {
         if(m==Mode.Live&&mode!=Mode.Live)measureFrom=Time.unscaledTime+1.5f;
         mode=m;
+        CameraGrade(m==Mode.Film);
         if(m==Mode.Brief){
             editing=-1;confirmReset=false;settings=false;
             ClearSquad();
@@ -334,6 +335,7 @@ public partial class Operation
         }
         Aircraft();
         WeatherTick();Mix();
+        if(Dt>0)MarineTick();
     }
 }
 

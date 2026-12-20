@@ -7,6 +7,7 @@ public partial class Operation
 {
     readonly List<float> timings=new();
     bool benchmark;
+    RenderTexture sampleTarget;
     float measureFrom;
     void Measure(){
         if(!benchmark||mode!=Mode.Live||Time.unscaledTime<measureFrom||simulate)return;
@@ -21,6 +22,10 @@ public partial class Operation
     // Repeat the same pan with live AI and full rendering. No screenshots during sampling.
     IEnumerator SamplePerformance(){
         Application.targetFrameRate=144;
+        sampleTarget=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
+        view.enabled=false;view.targetTexture=sampleTarget;
+        canvas.renderMode=RenderMode.ScreenSpaceCamera;
+        canvas.worldCamera=view;canvas.planeDistance=.025f;
         for(int part=0;part<3;part++){
             for(int preset=0;preset<3;preset++){
                 quality=preset;ConfigureVideo();
@@ -40,9 +45,22 @@ public partial class Operation
                         yield return null;
                     }
                     autoAim=autoFire=false;FinishMetric();
+                    if(i==0){
+                        var previous=RenderTexture.active;RenderTexture.active=sampleTarget;
+                        var patch=new Texture2D(64,64,TextureFormat.RGB24,false);
+                        patch.ReadPixels(new Rect(Screen.width/2-32,Screen.height/2-32,64,64),0,0);
+                        int min=766,max=-1;
+                        foreach(var c in patch.GetPixels32()){
+                            int sum=c.r+c.g+c.b;min=Min(min,sum);max=Max(max,sum);
+                        }
+                        RenderTexture.active=previous;Destroy(patch);
+                        if(max-min<8){Debug.LogError("FAILED blank benchmark image");Application.Quit(1);yield break;}
+                        Debug.Log($"DRAWN {part} preset={preset} sample={min}-{max}");
+                    }
                 }
             }
         }
+        view.targetTexture=null;sampleTarget.Release();Destroy(sampleTarget);sampleTarget=null;
         Debug.Log("PROFILE COMPLETE");
         Application.Quit();
     }
@@ -98,6 +116,21 @@ public partial class Operation
         ResetPilot(V(10,.05f,43),0);Physics.SyncTransforms();
         Check(Physics.Linecast(Eye,breaker.position,out var b,Targets)&&b.transform.IsChildOf(breaker),"remote sabotage");
         Sabotage();Check(stage==2,"isolator");
+        for(int i=0;i<3;i++){
+            SetMode(Mode.Brief);Replay(i);EndMovie();
+            Check(fittings.Length>0&&fittings.Length<=32,"fixture mask capacity "+i);
+            int kinds=0;
+            foreach(var f in fittings){
+                if((kinds&(1<<(int)f.kind))!=0)continue;
+                kinds|=1<<(int)f.kind;
+                BreakFitting(f);
+                Check(f.Broken&&(!f.lamp||!f.lamp.enabled)&&!f.GetComponent<Collider>().enabled,"trip "+i+" "+f.kind);
+            }
+            int m=DamageMask();
+            Check(kinds==7&&m!=0,"fixture types "+i);
+            RestoreFittings(0);Check(DamageMask()==0,"intact "+i);
+            RestoreFittings(m);Check(DamageMask()==m,"restored damage "+i);
+        }
         Debug.Log("RIG failures="+failures);
         yield return null;
         Application.Quit(failures);

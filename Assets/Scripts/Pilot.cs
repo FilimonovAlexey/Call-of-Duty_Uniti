@@ -104,6 +104,7 @@ public partial class Operation
         if((automatic?autoThrow:Pressed(Key.G))&&grenades>0&&reload<=0&&grenadeTime==0&&swap<=0&&climb<=0){
             grenades--;grenadeTime=.61f;StartCoroutine(Toss(Eye,Face));
         }
+        InspectWeapon(aim||fire||fast);
         AnimateRifle(bob);
         if(fire&&(slot!=1||!heldFire)&&nextShot<=0&&rounds>0&&reload==0&&grenadeTime<=0&&swap<=0&&climb<=0&&attachment<=0){
             nextShot=current.delay+(heldFire?Max(-.025f,nextShot):0);
@@ -120,7 +121,7 @@ public partial class Operation
         for(int i=0;i<current.pellets;i++){
             var direction=(Face+Random.insideUnitSphere*spread).normalized;
             var end=Eye+direction*135;
-            if(Physics.Raycast(Eye,direction,out var hit,135,Targets,QueryTriggerInteraction.Ignore)){
+            if(Physics.Raycast(Eye,direction,out var hit,135,Targets|(1<<13),QueryTriggerInteraction.Ignore)){
                 end=hit.point;
                 float power=current.damage;
                 if(slot==0)power*=Lerp(1,.72f,InverseLerp(Silenced?12:19,44,hit.distance));
@@ -140,7 +141,8 @@ public partial class Operation
                         bool weak=d.exposed?Abs(local.x)>.31f:Abs(local.x)<.205f&&Abs(local.y)<.168f&&local.z>.36f;
                         crit|=weak;contact=true;Damage(d,weak?power*2.35f:power);lethal|=d.hp<=0;
                     }
-                }else if(hit.transform.IsChildOf(jammer))DisableJammer();
+                }else if(hit.collider.TryGetComponent<ShipFitting>(out var fitting))BreakFitting(fitting);
+                else if(hit.transform.IsChildOf(jammer))DisableJammer();
                 else if(hit.transform.IsChildOf(breaker))Sabotage();
                 else if(hit.transform.name=="Fuel")Ignite(hit.transform);
                 else if(!Crack(hit.collider,slot==2?power*2:power,end,direction)&&i<3){
@@ -160,6 +162,7 @@ public partial class Operation
         muzzle.transform.position=Eye+Face*.8f+view.transform.right*.17f;
         muzzle.intensity=reduceFlash?0:Silenced?3:21;
         if(slot==0)burstHeat=Min(1,burstHeat+.2f);
+        barrelHeat=Min(1,barrelHeat+(slot==0?.208f:slot==1?.28f:.65f));
         var kick=current.kick*(Supported?.76f:1)*(crouch?.78f:1)*(slot==0?.87f+.55f*burstHeat:1);
         recoil=Min(4.6f,recoil+kick*(zoom>.6f?.63f:.94f));
         rifleKick=Min(2.4f,rifleKick+kick);

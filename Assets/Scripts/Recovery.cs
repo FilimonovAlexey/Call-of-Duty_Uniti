@@ -14,6 +14,7 @@ public partial class Operation
         public bool frequencies,access,directed,atStart;
         public List<string> posts;
         public int flags,broken,personnel,kills,shots,hits,captured;
+        public int damagedFittings;
         public bool archive,pumps,yard,veteran;
         public float time;
         public List<Vector3> cleared;
@@ -66,7 +67,7 @@ public partial class Operation
         saved=new Record{version=2,chapter=chapter,stage=stage,lane=lane,frequencies=frequencies,
             access=access,directed=directed,calls=calls,posts=new List<string>(defeated),flags=flags,archive=archive,pumps=pumps,yard=yard,veteran=Veteran,
             personnel=personnel,kills=kills,broken=broken,time=run,shots=shots,hits=hits,captured=captured,
-            cleared=new List<Vector3>(clearedPosts)};
+            damagedFittings=DamageMask(),cleared=new List<Vector3>(clearedPosts)};
         checkpointToast=2.5f;
         StoreProgress();
     }
@@ -83,6 +84,7 @@ public partial class Operation
         clearedPosts.Clear();
         if(data!=null)foreach(var p in data.cleared)clearedPosts.Add(p);
         checkpointToast=0;RestoreBarriers();
+        RestoreFittings(data?.damagedFittings??0);
         lockDoor.localPosition=V(0,archive?4.47f:0,-9.34f);
         doorReady=archive;
         recorder.Find("Flight case").gameObject.SetActive(!archive);

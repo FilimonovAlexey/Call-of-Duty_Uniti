@@ -27,6 +27,7 @@ public partial class Operation
     Weapon current=>kits[slot];
     int slot, requested;
     float swapLength=.43f,swap, kickClock, Cycle=1, climb, attachment;
+    float inspection,barrelHeat,smokeClock;
     bool dry, continuing, heldFire, changed;
     bool quiet, grip, magnify;
     bool Silenced=>quiet&&slot!=2;
@@ -37,7 +38,7 @@ public partial class Operation
     HandPose offHand,trigger;
     sealed class HandPose
     {
-        readonly Transform upper,elbow,wrist,gunRoot;
+        readonly Transform upper,elbow,wrist,gunRoot,cuff;
         public readonly Transform padding;
         readonly Transform[] joints=new Transform[15];
         readonly Vector3 axis,humerus;
@@ -48,6 +49,7 @@ public partial class Operation
             upper=bones[0];elbow=bones[1];wrist=bones[2];gunRoot=obj.parent;
             axis=wrist.localPosition;humerus=elbow.localPosition;
             padding=wrist.Find("Knuckle");
+            cuff=wrist.Find("Cuff");cuff.localScale=Vector3.one*.86f;
             padding.localPosition=V(-.006f,-.004f,0);
             padding.localScale=V(.89f,.94f,.94f);
             int i=0;
@@ -70,6 +72,7 @@ public partial class Operation
             upper.SetLocalPositionAndRotation(pos-rotate*axis-armRotation*humerus,armRotation);
             elbow.localRotation=Quaternion.Inverse(armRotation)*rotate;
             wrist.localRotation=Quaternion.Inverse(rotate)*q;
+            cuff.localRotation=Quaternion.Inverse(q)*Quaternion.LookRotation(path,up);
             for(int j=0;j<4;j++){
                 float flex=j==0&&sign>0?.56f+squeeze*.35f:curl;
                 joints[j*3].localRotation=Quaternion.Euler((j-1.5f)*2,-(10+flex*45),0);
@@ -93,12 +96,14 @@ public partial class Operation
         rounds=current.capacity;reserve=current.spare;
     }
     void ResetLoadout(){
+        inspection=barrelHeat=smokeClock=0;
         slot=requested=0;swap=climb=attachment=0;kickClock=4;
         heldFire=false;Ammo(false);Equip(0);
     }
     void Equip(int index){
         current.magazine=rounds;current.spare=reserve;
         slot=index;
+        inspection=barrelHeat=0;
         trigger.padding.gameObject.SetActive(index!=1);
         offHand.padding.gameObject.SetActive(index!=1);
         foreach(var w in kits)w.model.gameObject.SetActive(w==current);
@@ -162,7 +167,19 @@ public partial class Operation
             &&reload<=0&&grenadeTime<=0&&swap==0&&climb<=0&&nextShot<.26f)StartLoad();
     }
     static float Ease(float a,float b,float v)=>SmoothStep(0,1,InverseLerp(a,b,v));
+    void InspectWeapon(bool interrupt){
+        inspection=Max(0,inspection-Dt);
+        if(interrupt||reload>0||swap>0||climb>0||grenadeTime>0||attachment>0||sprint>.12f||slide>0){
+            inspection=0;return;
+        }
+        if(!automatic&&inspection==0&&(Pressed(Key.F4)||(System.Array.IndexOf(binds,Key.I)<0&&Pressed(Key.I)))){
+            inspection=2.18f;Sound("switch_004",.35f);
+        }
+    }
     void AnimateRifle(float bob){
+        float check=1-inspection/2.18f;
+        float present=Ease(0,.20f,check)*(1-Ease(.76f,1,check));
+        float turn=Ease(.35f,.58f,check);
         float cycle=reload>0?1-reload/Cycle:0;
         float c=Ease(0,.24f,cycle)*(1-Ease(.73f,1,cycle));
         float grab=Ease(.025f,.19f,cycle)*(1-Ease(.72f,.925f,cycle));
@@ -189,6 +206,10 @@ public partial class Operation
         gun.localRotation=Quaternion.Euler((-3.2f+1.28f*Cos(step*2)*bob-39*sprint)*free-2.1f*rifleKick-8*c+dip*24+lift*39+vault*32,
             (-10-13*sprint-swayX*.57f)*free-c*19+15*lift,
             (-3+swayX*.36f-sprint*25)*free-c*(slot==2?71:47)-slide*21-26*lift-17*draw+5*slap);
+        if(present>0){
+            gun.localPosition+=.35f*present*V(.014f,.123f,.154f);
+            gun.localRotation*=Quaternion.Euler(-9*present,-31*present,(-51+79*turn)*present);
+        }
         magazine.localPosition=V(-.022f,dry?-.31f:-.213f,-.034f)*pull+up*(.012f*slap);
         magazine.localRotation=Quaternion.Euler(0,pull*14,pull*-13);
         float action=slot==2?pump:slot==3?Ease(.21f,.42f,kickClock)*(1-Ease(.56f,.76f,kickClock)):Clamp01(rifleKick*1.8f);
@@ -209,7 +230,18 @@ public partial class Operation
         grasp=Vector3.Lerp(grasp,V(-.074f,-.006f,-.11f-rack*.065f),rack);
         grasp=Vector3.Lerp(grasp,V(-.32f,-.07f,.26f),vault);
         float flex=.83f-.58f*Sin(grab*PI)-.66f*vault;
+        if(present>0&&slot!=1){
+            grasp=Vector3.Lerp(grasp,V(-.049f,-.076f,.048f),present*(1-turn));
+            flex-=.32f*present*(1-turn);
+        }
         offHand.Set(grasp,((slot==1||Supported)?-3:-48)*(1-grab)-20*vault,flex,0,(slot==1?1:-9)*(1-grab));
+        barrelHeat=Max(0,barrelHeat-Dt*.36f);
+        if(barrelHeat>.38f&&kickClock>.11f&&(smokeClock-=Dt)<=0&&quality!=2&&!simulate){
+            smokeClock=.047f;
+            var tip=gun.TransformPoint(0,0,current.length+(Silenced?.132f:.006f));
+            Emit(haze,tip,up*.21f+view.transform.right*(.042f*Sin(Time.time*13)-.055f*gust),
+                new Color(.64f,.72f,.8f,barrelHeat*.18f),.045f,.41f);
+        }
     }
 
     bool TryVault(Vector3 wish){

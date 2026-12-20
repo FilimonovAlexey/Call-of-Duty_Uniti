@@ -99,6 +99,10 @@ public partial class Operation
         }
     }
     void Concussion(Vector3 source,float radius){
+        foreach(var f in fittings){
+            if(f.Broken||(f.transform.position-source).sqrMagnitude>radius*radius*.64f)continue;
+            if(!Physics.Linecast(source,f.transform.position,Walls))BreakFitting(f);
+        }
         foreach(var b in panels){
             if(!b.t.gameObject.activeSelf)continue;
             var closest=b.collider.ClosestPoint(source);

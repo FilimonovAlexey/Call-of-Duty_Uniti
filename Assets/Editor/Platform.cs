@@ -97,7 +97,7 @@ public static partial class StationBuilder
         s.Box("PaintLine",V(0,1.772f,83),V(4.6f,.02f,.94f));
         foreach(int d in signs)s.Box("PaintLine",V(2.3f*d,1.77f,83),V(1,.02f,7));
         s.Finish();
-        Cargo(); Control(); Services(); Skyline();
+        Cargo(); Control(); Services(); Skyline();StationOutfit();
     }
     static void Container(string name,float x,float z,float rot,string paint,int code,float y=0){
         var s=new Section("Cargo "+name,station,V(x,y,z),rot);

@@ -15,16 +15,25 @@ public partial class Operation
     string shotsPath;
     IEnumerator Capture(string name){
         if(benchmark||simulate||HasArg("-noShots"))yield break;
+        // A hidden player has no presentable back buffer. Include the UI in
+        // diagnostic shots. Gallery pictures keep the real HUD on the display only.
+        bool withoutHud=HasArg("-gallery")&&mode!=Mode.Brief;
+        canvas.renderMode=withoutHud?RenderMode.ScreenSpaceOverlay:RenderMode.ScreenSpaceCamera;
+        if(!withoutHud){canvas.worldCamera=view;canvas.planeDistance=.025f;}
         var target=new RenderTexture(Screen.width,Screen.height,24,RenderTextureFormat.ARGB32);
         view.targetTexture=target;
         yield return null;
         yield return null;
-        Canvas.ForceUpdateCanvases();mirror.Render();view.Render();var prev=RenderTexture.active;RenderTexture.active=target;
+        Canvas.ForceUpdateCanvases();
+        if(quality!=2)mirror.Render();
+        view.Render();
+        var prev=RenderTexture.active;RenderTexture.active=target;
         var frame=new Texture2D(target.width,target.height,TextureFormat.RGB24,false);
-        frame.ReadPixels(new Rect(0,0,target.width,target.height),0,0);
-        frame.Apply();File.WriteAllBytes(shotsPath+name+".png",frame.EncodeToPNG());
+        frame.ReadPixels(new Rect(0,0,target.width,target.height),0,0);frame.Apply();
+        File.WriteAllBytes(shotsPath+name+".png",frame.EncodeToPNG());
         RenderTexture.active=prev;view.targetTexture=null;target.Release();
         Destroy(frame);Destroy(target);
+        canvas.renderMode=RenderMode.ScreenSpaceOverlay;
         yield return null;
         yield return null;
 
@@ -35,6 +44,7 @@ public partial class Operation
     IEnumerator Inspect()
     {
         shotsPath=Directory.GetParent(Application.dataPath).Parent.FullName+"/Shots/";
+        if(HasArg("-gallery"))shotsPath+="Marine/";
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-reverse")>=0)shotsPath+="Reverse/";
         if(HasArg("-veteran"))shotsPath+="Veteran/";
         if(HasArg("-tour")||HasArg("-campaign"))shotsPath+=HasArg("-east")?"East/":"Voyage/";
@@ -51,6 +61,7 @@ public partial class Operation
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")<0)yield return Capture("01-Menu");
         Veteran=HasArg("-veteran");
         if(HasArg("-sample")){yield return SamplePerformance();yield break;}
+        if(HasArg("-gallery")){yield return MarineGallery();yield break;}
         if(HasArg("-checks")){yield return SmokeChecks();yield break;}
         if(HasArg("-tour")){yield return Voyage();yield break;}
         NewRun();
@@ -72,18 +83,23 @@ public partial class Operation
             yield return Capture("Blocked");Application.Quit();yield break;
         }
         autoYaw=autoPitch=0;autoMove=Vector2.zero;autoSprint=autoFire=autoAim=autoInteract=false;
-        if(rounds<current.capacity){autoReload=true;yield return null;autoReload=false;yield return new WaitForSeconds(2.36f);}
-        yield return new WaitForSeconds(.45f);
-        yield return Capture("02-Deck");
-        autoAim=true;autoPitch=-5;autoYaw=-3;
-        yield return new WaitForSeconds(.47f);
-        yield return Capture("03-Sight");
-        autoAim=false;autoPitch=0;autoYaw=0;autoFire=true;
-        yield return new WaitForSeconds(.21f);
-        autoFire=false;autoReload=true;yield return null;autoReload=false;
-        yield return new WaitForSeconds(.61f);
-        yield return Capture("04-Reload");
-        yield return new WaitForSeconds(1.18f);
+        // Don't stand still in a live firefight to pose for screenshots during a
+        // headless route. Use unscaled waits so a death never hangs a photo pass.
+        if(!simulate&&!HasArg("-noShots")){
+            if(rounds<current.capacity){autoReload=true;yield return null;autoReload=false;yield return new WaitForSecondsRealtime(2.36f);}
+            yield return new WaitForSecondsRealtime(.45f);
+            yield return Capture("02-Deck");
+            autoAim=true;autoPitch=-5;autoYaw=-3;
+            yield return new WaitForSecondsRealtime(.47f);
+            yield return Capture("03-Sight");
+            autoAim=false;autoPitch=0;autoYaw=0;autoFire=true;
+            yield return new WaitForSecondsRealtime(.21f);
+            autoFire=false;autoReload=true;yield return null;autoReload=false;
+            yield return new WaitForSecondsRealtime(.61f);
+            yield return Capture("04-Reload");
+            yield return new WaitForSecondsRealtime(1.18f);
+            if(mode!=Mode.Live){Debug.LogError("DECK PHOTO FAILED "+mode);Application.Quit(1);yield break;}
+        }
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-quick")>=0){Application.Quit();yield break;}
         SetMode(Mode.Map);yield return Capture("05-Map");
         SetMode(Mode.Paused);yield return Capture("14-Pause");SetMode(Mode.Live);

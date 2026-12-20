@@ -87,6 +87,11 @@ public partial class Operation
             g.rounds=24;
         }
         if(role==Role.Controller)Instantiate(transform.Find("Templates/UplinkPack"),g.chest,false);
+        if(role==Role.Scout||role==Role.Controller)
+            Instantiate(transform.Find("Templates/Optical bridge"),g.head,false);
+        if(role==Role.Marksman||role==Role.Rifle)
+            Instantiate(transform.Find("Templates/Bedroll"),g.chest,false);
+        if(role!=Role.Heavy)Instantiate(transform.Find("Templates/Field radio"),g.chest,false);
         if(role==Role.Marksman){
             var tube=Instantiate(suppressor,g.tip,false);
             tube.localPosition=Vector3.zero;tube.localRotation=Quaternion.LookRotation(Vector3.right,Vector3.forward);

@@ -43,11 +43,12 @@ using static UnityEngine.Mathf;
             m.SetFloat("_BumpScale",bump);
             m.SetTexture("_OcclusionMap",Map(tex,"arm"));m.EnableKeyword("_OCCLUSIONMAP");
             m.SetFloat("_OcclusionStrength",.62f);
+            LitMaps(m,tex,gloss);
         }
         if(emission>0) {
             m.EnableKeyword("_EMISSION");
             m.SetColor("_EmissionColor",C(tint).linear*emission);
-            m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.RealtimeIndirectEmission;
+            m.globalIlluminationFlags=MaterialGlobalIlluminationFlags.None;
         }
         return Store(m,name);
     }
@@ -55,8 +56,9 @@ using static UnityEngine.Mathf;
     {
         if(!AssetDatabase.IsValidFolder("Assets/Station"))AssetDatabase.CreateFolder("Assets","Station");
         mats.Clear();models.Clear();
-        Surface("Gunmetal","222B32",.45f,.46f);
-        Surface("Cerakote","AF916A",.27f,.39f,"metal_plate_02",.71f,.15f);
+        BakeMarineMaps();
+        Enamel("Gunmetal","474E55",.86f,.48f);
+        Enamel("Cerakote","987752",.92f,.29f);
         Surface("Cordura","635D55",.07f,.23f,"leather_white",1.1f,.4f,.11f);
         Surface("Fatigue","ABB4A2",.01f,.16f,"denim_fabric_05",1.78f,.85f,.047f);
         Surface("Carrier","82715F",.03f,.39f,"leather_white",1.7f,.55f,.103f);
@@ -64,12 +66,12 @@ using static UnityEngine.Mathf;
         Surface("Rubber","303641",.06f,.27f,"leather_white",2,.22f);
         Surface("Alloy","C1CBCC",.53f,.65f,"metal_plate_02",.45f,.18f);
         Surface("Graphite","737C88",.38f,.49f,"metal_plate_02",.8f,.18f);
-        Surface("Bronze","EAD9C7",.39f,.49f,"leather_white",1,.1f);
+        Enamel("Bronze","D5B897",1,.43f);
         Surface("Sand","DED0B2",.26f,.48f);
         Surface("Nickel","9EA7A8",.7f,.62f);
         Surface("Signal","FF581D",.29f,.52f);
         Surface("Cloth","878F83",.01f,.15f,"denim_fabric_05",1.3f,.72f);
-        Surface("Glove","5C6264",.02f,.21f,"leather_white",1.45f,.7f);
+        Surface("Glove","868A89",.02f,.31f,"leather_white",2.35f,1.08f,.046f);
         Surface("Glass","1B3D4D",.69f,.91f);
         Surface("Eye","FF290C",0,.65f,null,1,1,9);
         Surface("LED","65FFF4",.1f,.6f,null,1,1,5);
@@ -79,19 +81,22 @@ using static UnityEngine.Mathf;
         Surface("Tarmac","9BA8BA",.03f,.48f,"concrete_floor_worn_02",.126f,.88f);
         Surface("Floor","FFFFFF",.07f,.56f,"hangar_concrete_floor",.18f);
         Surface("Carbon","8B9EAA",.3f,.47f,"metal_plate_02",.49f);
-        Surface("Hull","C9E1F2",.24f,.5f,"leather_white",.23f,.16f);
+        Enamel("Hull","B6C9CF",.32f,.39f);
         Surface("Sheet","E0F2FF",.45f,.41f,"corrugated_iron_02",.32f);
         Surface("RedSheet","FFFFFF",.23f,.36f,"box_profile_metal_sheet",.27f);
         Surface("Steel","B5C3D4",.35f,.54f,"metal_plate_02",.21f,.36f);
         Surface("Rust","F89A60",.25f,.37f,"rusty_metal_04",.24f);
-        Surface("Paint","FA551F",.17f,.41f,"leather_white",.29f,.26f);
-        Surface("Blue","427594",.33f,.39f,"leather_white",.36f,.24f);
+        Enamel("Paint","FF6329",.43f,.42f);
+        Surface("Blue","D6ECFF",.1f,.41f,"blue_metal_plate",.39f,.77f);
+        Surface("Weathering","F8DBBE",.09f,.4f,"rusty_painted_metal",.37f,.75f);
         Surface("PaintLine","F5B63D",.04f,.46f);
         Surface("Warm","FF9949",.04f,.64f,null,1,1,6);
         Surface("White","C0E6FF",.01f,.5f,null,1,1,6);
         Surface("Beacon","FF4615",.1f,.5f,null,1,1,6);
         Surface("Amber","FFBE54",.1f,.31f,null,1,1,1.4f);
         Surface("Tint","21405A",.42f,.72f,null,1,1,.3f);
+        Enamel("Petrol","0B767D",.51f,.46f);
+        Surface("Night","243544",.35f,.37f,"metal_plate_02",.31f,.27f);
         foreach(string file in Directory.GetFiles("Tools/Meshes","*.meshdata").OrderBy(x=>x))
         {
             string id=Path.GetFileNameWithoutExtension(file);
@@ -118,12 +123,10 @@ using static UnityEngine.Mathf;
         var pane=new Material(Shader.Find("Breakwater/Laminated"));
         pane.SetTexture("_Grain",Map("concrete_wall_008"));Store(pane,"Laminated");
         Surface("Resin","DCA270",.05f,.25f,"rusty_metal_04",.42f,.31f);
-        Surface("Petrol","0C686F",.32f,.51f,"leather_white",.55f,.25f);
-        Surface("Night","243544",.35f,.37f,"metal_plate_02",.31f,.27f);
         var sky=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/SeaSky.hdr");
         var skymat=new Material(Shader.Find("Breakwater/Horizon"));skymat.SetTexture("_Sky",sky);Store(skymat,"Horizon");
         var sea=new Material(Shader.Find("Breakwater/Whitecaps"));sea.SetTexture("_Sky",sky);
-        sea.SetTexture("_Ripples",Map("concrete_floor_worn_02","arm"));Store(sea,"Sea");
+        sea.SetTexture("_Ripples",AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/SeaSlopes.png"));Store(sea,"Sea");
         var film=new Material(Shader.Find("Breakwater/Rain film"));
         film.SetTexture("_Grain",Map("concrete_floor_worn_02"));
         film.SetTexture("_Pits",Map("hangar_concrete_floor","nor_gl"));Store(film,"Film");
@@ -170,6 +173,11 @@ using static UnityEngine.Mathf;
             ix.AddRange(new[]{j,j+1,j+2,j,j+2,j+3});
             verts.AddRange(new[]{a,b,c,d});
             norms.AddRange(new[]{normal,normal,normal,normal});
+            if(m=="Cliff"||m=="Tidal rock"){
+                Vector2 Project(Vector3 v)=>Abs(normal.y)>.68f?new Vector2(v.x,v.z):
+                    new Vector2(Abs(normal.x)>Abs(normal.z)?v.z:v.x,v.y);
+                uv.Add(Project(a));uv.Add(Project(b));uv.Add(Project(c));uv.Add(Project(d));return;
+            }
             if(w==0)w=(b-a).magnitude;if(h==0)h=(d-a).magnitude;
             uv.AddRange(new[]{Vector2.zero,new Vector2(w,0),new Vector2(w,h),new Vector2(0,h)});
         }

@@ -31,15 +31,27 @@ public partial class Operation : MonoBehaviour
         if(!mirror)return;
         if(simulate){mirror.enabled=false;return;}
         PaintHud();
-        bool elevated=chapter==2&&view.transform.position.y>4||chapter==0&&view.transform.position.z>69;
-        bool reflect=quality!=2&&Time.timeScale>0;
-        mirror.enabled=reflect&&(quality==0||Time.frameCount%2==0||elevated!=wasElevated);
+        var pos=mode==Mode.Live?Location:Eye;
+        float y=chapter==2?pos.y-2:pos.z-67.5f;
+        bool elevated=chapter!=1&&y>0;
+        float fade=chapter==1?1:Mathf.SmoothStep(0,1,Mathf.Abs(y)*(chapter==2?.86f:.41f));
+        Shader.SetGlobalFloat("_MirrorPlane",elevated?(chapter==2?4:1.75f):0);
+        Shader.SetGlobalFloat("_DeckMirror",quality==2?0:fade);
+        bool reflect=quality!=2&&Time.timeScale>0&&fade>.001f;
+        bool drawMirror=reflect&&(quality==0||Time.frameCount%2==0||elevated!=wasElevated);
+        mirror.enabled=drawMirror&&!sampleTarget;
         wasElevated=elevated;
         foreach(var pair in lettering)pair.Value.mainTexture=pair.Key.material.mainTexture;
         var t=view.transform;
-        mirror.transform.position=Vector3.Reflect(t.position,Vector3.up)+Vector3.up*(chapter==2&&t.position.y>4?8:chapter==0&&t.position.z>69?3.5f:0);
+        mirror.transform.position=Vector3.Reflect(t.position,Vector3.up)+Vector3.up*(elevated?(chapter==2?8:3.5f):0);
         mirror.transform.rotation=Quaternion.LookRotation(Vector3.Reflect(t.forward,Vector3.up),-Vector3.Reflect(t.up,Vector3.up));
         mirror.fieldOfView=view.fieldOfView;mirror.aspect=view.aspect;
+        if(sampleTarget){
+            // Presenting to a hidden window may skip drawing. Force both passes
+            // to offscreen GPU targets for the benchmark only.
+            if(drawMirror)mirror.Render();
+            view.Render();
+        }
     }
     void OnDestroy(){
         FreeWeather();

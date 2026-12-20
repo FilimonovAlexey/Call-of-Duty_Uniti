@@ -308,7 +308,7 @@ public partial class Operation
         Label($"[{slot+1}]  {current.name}   /   {current.action}",W-52,H-128,15,paper,mono,2);
         string mods=(Silenced?"БЕСШУМНО  ":"")+(Supported?"УПОР  ":"")+(magnify&&(slot==0||slot==3)?"ЗУМ+":"");
         if(mods.Length>0)Label(mods.TrimEnd(),W-52,H-166,13,blue,mono,2);
-        if((run<9||swap>0)&&zoom<.5f)Label("[1–4]  СМЕНА ОРУЖИЯ",W-52,H-191,14,paper,mono,2);
+        if((run<9||swap>0||inspection>0)&&zoom<.5f)Label("[1–4]  ОРУЖИЕ    [F4]  ОСМОТР",W-52,H-191,14,paper,mono,2);
         Label(rounds.ToString("00"),W-144,H-80,53,rounds>current.capacity/4?paper:gold,title,2);
         RectFill(W-129,H-93,2,36,gray);Label(reserve.ToString("000"),W-52,H-75,23,paper,mono,2);
         float spacing=180f/current.capacity;

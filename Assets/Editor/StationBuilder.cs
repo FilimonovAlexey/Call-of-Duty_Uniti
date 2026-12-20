@@ -42,6 +42,10 @@ public static partial class StationBuilder
         var bloom=Effect<Bloom>();bloom.threshold.Override(.97f);bloom.intensity.Override(.27f);bloom.scatter.Override(.68f);bloom.highQualityFiltering.Override(true);
         var v=Effect<Vignette>();v.intensity.Override(.24f);v.smoothness.Override(.38f);
         var grain=Effect<FilmGrain>();grain.intensity.Override(.19f);grain.response.Override(.84f);
+        var focus=Effect<DepthOfField>();focus.mode.Override(DepthOfFieldMode.Gaussian);
+        // Keep the Gaussian pass during shader stripping. Gameplay disables it.
+        focus.gaussianStart.Override(22f);focus.gaussianEnd.Override(54f);
+        focus.highQualitySampling.Override(true);focus.gaussianMaxRadius.Override(1.08f);
         EditorUtility.SetDirty(profile);vol.sharedProfile=profile;
     }
     [MenuItem("Breakwater/Rebuild authored level")]
@@ -66,10 +70,11 @@ public static partial class StationBuilder
         Place(air,"Rotor",V(0,1.894f,0));
         var tail=Place(air,"Rotor",V(.328f,2.055f,-9.26f),0,.205f);tail.localEulerAngles=ahead*90;tail.name="Tail";
         game.stencils=mats["Stencils"];game.flare=mats["Flare"];game.trail=mats["Line"];game.smoke=mats["Smoke"];
+        CaptureRooms(game);
         EditorSceneManager.SaveScene(scene,ScenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         PlayerSettings.SplashScreen.show=false;
-        PlayerSettings.bundleVersion="2.0.0";
+        PlayerSettings.bundleVersion="3.0.0";
         PlayerSettings.resizableWindow=true;
         PlayerSettings.companyName="Northwake";PlayerSettings.productName="Breakwater";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.northwake.breakwater");

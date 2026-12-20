@@ -45,4 +45,8 @@ if '--windows-only' not in sys.argv:
      "Assets/Editor/North.cs","Assets/Editor/Drift.cs","Assets/Scripts/Campaign.cs",
      "Assets/Shaders/Shaft.shader","Assets/Resources/Sound/VOHome.ogg","Tools/check_campaign.py",
      "docs/RELEASE-2.0.md","docs/TESTS-2.0.md",
+     "docs/RELEASE-3.0.md","docs/TESTS-3.0.md","Tools/Marine.blend","Tools/marine.py",
+     "Assets/Editor/MarineArchitecture.cs","Assets/Editor/MarineMaterials.cs","Assets/Editor/MarineLighting.cs",
+     "Assets/Scripts/MarineSystems.cs","Assets/Scripts/ShipFitting.cs","Assets/Art/SeaSlopes.png",
+     "Assets/Station/Room Diesel.exr","Tools/Meshes/SurvivalCraft.meshdata",
      *screenshots])

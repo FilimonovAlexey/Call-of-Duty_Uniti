@@ -100,16 +100,15 @@ public static partial class StationBuilder
                 s.Box("Graphite",p+up*1.45f,V(4.8f,2.9f,3.9f),true);
                 s.Box("Petrol",p+up*2,V(4.88f,1.56f,3.93f));
                 for(int j=0;j<8;j++){
-                    s.Box("Steel",p+V(-2.49f*d,1.09f,j*.41f-1.42f),V(.11f,1.8f,.16f));
-                    s.Box("LED",p+V(-2.5f*d,2.4f,j*.41f-1.42f),V(.13f,.064f,.21f));
+                    if(i%2!=0||j==0||j==7)s.Box("Steel",p+V(-2.49f*d,1.09f,j*.41f-1.42f),V(.11f,1.8f,.16f));
+                    if(j<3)s.Box(j==0?"Amber":"LED",p+V(-2.5f*d,2.49f,d*(j*.24f-1.42f)),V(.13f,.069f,.13f));
                 }
                 s.Pipe("Steel",p+up*2.9f,p+up*3.67f,.82f,18);
                 for(int j=0;j<3;j++)s.Pipe(j==0?"Paint":"Alloy",p+V(-d*(2.8f+j*.33f),3.27f,-2.5f),p+V(-d*(2.8f+j*.33f),3.27f,2.51f),.14f);
                 s.Box("Carbon",V(0,3.51f,p.z),V(32,.17f,.32f));
                 if(i%2==0){
                     bool red=(i==2||i==6);
-                    s.Box(red?"Beacon":"White",V(d*1.82f,3.31f,p.z),V(1.66f,.1f,.27f));
-                    Lamp(station,V(d*1.82f,3.1f,p.z),red?"FF481F":"66DCFF",67,8);
+                    Fixture(ShipFitting.Type.Strip,V(d*1.82f,3.26f,p.z),0,red);
                 }
             }
             for(int i=0;i<6;i++){
@@ -166,6 +165,6 @@ public static partial class StationBuilder
         PanelUnit(0,V(-2,0,26),"ENGINE");PanelUnit(1,V(10,4,24),"CARGO");
         PanelUnit(2,V(-7,4,60),"RADIO");PanelUnit(3,V(7,4,60),"POWER");
         Supplies(V(-4,0,-20));Supplies(V(3,0,27));Supplies(V(-10,4,28));Supplies(V(-5,4,51));
-        s.Finish();Convoy();
+        s.Finish();Convoy();DriftOutfit();
     }
 }

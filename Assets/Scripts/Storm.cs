@@ -54,6 +54,8 @@ public partial class Operation
         mirror.targetTexture=reflection;Shader.SetGlobalTexture("_Mirror",reflection);
         Shader.SetGlobalFloat("_DeckMirror",quality==2?0:1);
         mirror.enabled=quality!=2;
+        shadowTick=0;
+        CameraGrade(mode==Mode.Film);
     }
     void FreeWeather(){
         if(pipeline){pipeline.renderScale=oldScale;pipeline.shadowDistance=oldDistance;}
@@ -76,7 +78,9 @@ public partial class Operation
     void WeatherTick(){
         if(Dt<=0)return;
         float wanted=mode==Mode.Brief?.27f:Done?.047f:Open?1:flags>0?.94f:archive?.62f:.32f;
-        if(chapter!=0)wanted=chapter==1?.37f:.025f;
+        if(chapter!=0)wanted=chapter==1?.39f+.13f*Sin(Time.time*.094f):.035f+.033f*Sin(Time.time*.081f);
+        gust=Sin(.61f*Time.time+.8f*Sin(.32f*Time.time))*.64f+.36f*Sin(1.53f*Time.time);
+        wanted=Clamp01(wanted*(1+.13f*gust));
         storm=Damp(storm,wanted,Done?.21f:.32f);
         bool inside=UnderRoof(Eye);
         if(storm>.52f){
@@ -108,7 +112,7 @@ public partial class Operation
             drizzle-=1;
             var p=Eye+Face*Random.Range(1.3f,17)+side*Random.Range(-10f,11f)+up*Random.Range(-.7f,9.5f);
             if(UnderRoof(V(p.x,chapter==2?5:1,p.z))||p.y<.04f)continue;
-            var velocity=V(-3.7f-2.28f*storm,-16.4f,.87f);
+            var velocity=V(-3.7f-2.28f*storm-2.1f*gust,-16.4f,.87f+gust);
             float limit=chapter==2&&p.z> -14?4:chapter==0&&p.z>=71?1.77f:0;
             float life=Min(.7f,(p.y-limit)/16.4f);
             if(life>.025f)Emit(drops,p,velocity,new Color(.73f,.86f,1,Random.Range(.16f,.38f)),Random.Range(.021f,.046f),life);
@@ -119,7 +123,7 @@ public partial class Operation
             foreach(var vent in vents){
                 if((vent.position-Eye).sqrMagnitude>3600||vent.position.y<3&&pumps)continue;
                 bool roof=vent.position.y>3;
-                Emit(haze,vent.position+Random.insideUnitSphere*.12f,roof?V(-2.1f,2,.2f):V(-1,.95f,.09f),
+                Emit(haze,vent.position+Random.insideUnitSphere*.12f,roof?V(-2.1f-1.5f*gust,2,.2f):V(-1,.95f,.09f),
                     new Color(.51f,.76f,.91f,.17f),roof?3.3f:1.52f,roof?2.8f:1.5f);
             }
         }

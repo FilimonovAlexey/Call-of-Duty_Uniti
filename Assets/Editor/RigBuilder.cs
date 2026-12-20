@@ -70,6 +70,7 @@ public static partial class StationBuilder
         if(hand){
             skin.shadowCastingMode=ShadowCastingMode.Off;
             Place(bones[2],"Knuckle",Vector3.zero);
+            Place(bones[2],"Cuff",Vector3.zero);
         } else {
             var gun=Place(bones[bones.Length-1],"PatrolRifle",Vector3.zero);
             gun.localRotation=Quaternion.LookRotation(up,ahead);
@@ -113,6 +114,7 @@ public static partial class StationBuilder
         foreach(Transform child in gun.GetComponentsInChildren<Transform>(true))child.gameObject.layer=8;
         foreach(var mr in gun.GetComponentsInChildren<MeshRenderer>(true))mr.shadowCastingMode=ShadowCastingMode.Off;
         Rig(templates,"figure");
+        FieldKit(templates);
         Place(templates,"CeramicVest",Vector3.zero);
         Place(templates,"UplinkPack",Vector3.zero);
         Place(templates,"Brass",Vector3.zero);

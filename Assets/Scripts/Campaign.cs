@@ -38,6 +38,7 @@ public partial class Operation
             panelsAt=Enumerable.Range(0,chapter==1?5:4).Select(i=>root.Find("Point "+i)).ToArray();
         }
         SetSky();
+        BindMarineSystems(chapter==0?platform:chapter==1?cape:ship);
     }
     void Replay(int id){
         replay=true;activeSlot=saved;chapter=id;chaptersOpen=false;

@@ -24,7 +24,7 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _Ripples:
-        m_Texture: {fileID: 2800000, guid: c1235a787f92e8e41b8cbb1ef32a3ecb, type: 3}
+        m_Texture: {fileID: 2800000, guid: 0d3157eb6567c5c43b1cb57fb049fd0a, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _Sky:

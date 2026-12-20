@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering.Universal;
 using static UnityEngine.Mathf;
 
 public partial class Operation
@@ -10,6 +11,18 @@ public partial class Operation
     string caption,caller;
     float captionLife;
     bool pausedFilm;
+    DepthOfField cinemaFocus;
+    Bloom cinemaBloom;
+    Vignette cinemaEdges;
+    void CameraGrade(bool cinema){
+        if(!cinemaFocus){
+            var profile=FindAnyObjectByType<UnityEngine.Rendering.Volume>().profile;
+            profile.TryGet(out cinemaFocus);profile.TryGet(out cinemaBloom);profile.TryGet(out cinemaEdges);
+        }
+        if(cinemaFocus)cinemaFocus.mode.value=cinema&&quality==0?DepthOfFieldMode.Gaussian:DepthOfFieldMode.Off;
+        if(cinemaBloom)cinemaBloom.intensity.value=reduceFlash?.11f:cinema?.34f:.23f;
+        if(cinemaEdges)cinemaEdges.intensity.value=cinema?.28f:.19f;
+    }
     float Duration=>chapter>0?9.6f:movie==2?8.9f:movie==3&&!pumps?5.5f:8.6f;
     void Say(string id,string line,bool engineer=false){
         caption=line;caller=engineer?"МЕХАНИК":"БОРТ  06";
@@ -68,6 +81,12 @@ public partial class Operation
         FilmCamera(reel);
     }
     void CameraTrack(Vector3 pos,Vector3 target,float fov,float roll=0){
+        if(cinemaFocus){
+            float distance=Vector3.Distance(pos,target);
+            cinemaFocus.gaussianStart.Override(distance+2);
+            cinemaFocus.gaussianEnd.Override(distance+Max(8,distance*.83f));
+        }
+        if(steady)roll=0;
         view.transform.SetPositionAndRotation(pos,Quaternion.LookRotation(target-pos)*Quaternion.Euler(0,0,roll));
         view.fieldOfView=fov;
     }

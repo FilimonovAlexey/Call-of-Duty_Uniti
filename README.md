@@ -1,26 +1,28 @@
-# Волнолом 2.0.0 · Северный контур
+# Волнолом 3.0.0 · Северный контур
 
 С морской станции «Кестрел» пришёл сигнал бедствия. В нижнем отсеке заперты шесть человек. Пока вы добираетесь до рубки, береговой маяк передаёт ложные координаты. Три грузовых судна уже меняют курс в сторону рифов.
 
-**[Скачать для Windows x64](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/download/v2.0.0/Breakwater-Windows-x64.zip)** · [Релиз 2.0.0](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/tag/v2.0.0) · [Проект Unity](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/download/v2.0.0/Breakwater-Unity.zip) · [Проверки](docs/TESTS-2.0.md)
+**[Скачать для Windows x64](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/download/v3.0.0/Breakwater-Windows-x64.zip)** · [Релиз 3.0.0](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/tag/v3.0.0) · [Проект Unity](https://github.com/FilimonovAlexey/Call-of-Duty_Uniti/releases/download/v3.0.0/Breakwater-Unity.zip) · [Проверки](docs/TESTS-3.0.md)
 
 ![Маяк на мысе Скарв ночью](docs/screenshots/cape.png)
 
 ## Запуск в Windows
 
-Распакуйте архив целиком и запустите **Breakwater.exe** рядом с папкой `Breakwater_Data`. Нужны Windows x64, клавиатура и мышь. Кампания работает офлайн. Для обновления распакуйте игру в новую папку. Сохранение 1.0 подхватывается при первом запуске 2.0 на том же профиле Windows.
+Распакуйте архив целиком и запустите **Breakwater.exe** рядом с папкой `Breakwater_Data`. Нужны Windows x64, клавиатура и мышь. Кампания работает офлайн. Для обновления распакуйте игру в новую папку. Сохранения 2.0 читаются на том же профиле Windows.
 
 **Enter** начинает или продолжает кампанию. В конце главы нажмите **Enter**, чтобы перейти дальше. Клавиша **L** в главном меню открывает отдельный запуск любой главы. В этом режиме контрольные точки действуют до выхода в меню, прогресс основной кампании сохраняется. **V** меняет сложность новой игры. Для полного перезапуска нажмите **N** и подтвердите действие повторным нажатием N. **Esc** отменяет сброс.
 
 ## Скриншоты
 
-| Глава | На месте | В ходе операции |
+Кадры из Windows-сборки 3.0.0 при высоком качестве графики. Интерфейс на снимках уровней скрыт. Нажмите на кадр, чтобы открыть его в полном разрешении.
+
+| Глава | Внешний вид | На маршруте |
 | --- | --- | --- |
-| **01 · Кестрел** | [![Подлёт к станции](docs/screenshots/approach.jpg)](docs/screenshots/approach.jpg) | [![Перехват дрона](docs/screenshots/override.jpg)](docs/screenshots/override.jpg) |
-| **02 · Маяк** | [![Ночная высадка](docs/screenshots/shore.png)](docs/screenshots/shore.png) | [![Тоннель на западном берегу](docs/screenshots/tunnel.png)](docs/screenshots/tunnel.png) |
+| **01 · Кестрел** | [![Палуба станции](docs/screenshots/cargo.png)](docs/screenshots/cargo.png) | [![Вход в блок 07](docs/screenshots/station.png)](docs/screenshots/station.png) |
+| **02 · Маяк** | [![Ночная высадка](docs/screenshots/shore.png)](docs/screenshots/shore.png) | [![Западный тоннель](docs/screenshots/tunnel.png)](docs/screenshots/tunnel.png) |
 | **03 · Дрейф** | [![Подлёт к ледоколу](docs/screenshots/drift.png)](docs/screenshots/drift.png) | [![Машинное отделение](docs/screenshots/engine.png)](docs/screenshots/engine.png) |
 
-[Главное меню](docs/screenshots/menu.png) · [Настройки](docs/screenshots/options.png) · [Архив](docs/screenshots/recorder.jpg) · [Насосная](docs/screenshots/pumps.jpg) · [Палуба](docs/screenshots/patrol.jpg) · [Рубка](docs/screenshots/uplink.jpg) · [Эвакуация](docs/screenshots/evac.jpg)
+[Главное меню](docs/screenshots/menu.png) · [Осмотр оружия](docs/screenshots/inspect.png) · [Верхняя палуба](docs/screenshots/deck.png) · [Выброс пара](docs/screenshots/pressure.png)
 
 ## Управление
 
@@ -30,6 +32,7 @@
 | ЛКМ / ПКМ | Огонь / прицеливание |
 | 1–4, колесо | K-31, N-9, «Буря», V-8 |
 | R, G | Перезарядка, осколочная граната |
+| I или F4 | Осмотр оружия. Если I назначена другому действию, используйте F4 |
 | T, B, X | Глушитель, передняя рукоятка, увеличение на совместимом оружии |
 | Левый Shift | Спринт вперёд |
 | C, левый Ctrl | Приседание, на бегу подкат |
@@ -44,6 +47,8 @@
 | F1, F2, F3 | Настройки в меню или паузе, смена качества графики, счётчик FPS |
 
 ### Бой и разведка
+
+Стреляйте в потолочные светильники с решёткой, оранжевые щитки и красные заглушки труб. Лампы гаснут, в щитках видны искры, из труб вырывается пар. Повреждения этих объектов сохраняются на следующей контрольной точке.
 
 Следите за индикатором обнаружения под компасом. Присядьте и уходите из поля зрения патруля. Во время грома противники хуже слышат шаги и выстрелы на открытом воздухе. Подняв тревогу, охрана проверяет последнюю известную позицию. Прожектор на мысе может выдать вас даже на расстоянии.
 
@@ -80,6 +85,8 @@ K-31 подходит для коротких очередей. На дальн�
 
 ## Исходники
 
+Для пересборки морских моделей выполните `blender --background --factory-startup --python Tools/marine.py` из корня после загрузки ассетов через `Tools/fetch.py`. Проверено в Blender 5.3.1. В проект уже входят готовые сетки. При пересборке сцены Unity рассчитывает восемь карт отражений с активной видеокартой. Используйте обычный пакетный режим без `-nographics`.
+
 Откройте корневую папку проекта в Unity Hub с редактором **6000.7.1f1**. Загрузите сцену `Assets/Scenes/Breakwater.unity` и нажмите **Play**. Для сборки выберите **Breakwater → Build Windows x64**. Игра появится в `Build/Breakwater.exe`. Проект использует URP и Unity Input System. Все нужные для игры модели, текстуры, шрифты и звуки лежат в проекте.
 
 - **Assets/Scripts** содержит игровую логику. Mission ведёт этапы, Pilot и Arsenal управляют движением и оружием, Hardware создаёт гильзы и следы попаданий. Combat и Override управляют дронами, Infantry и DeckPaths отвечают за отряд охраны и поиск укрытий. Atmosphere отвечает за звук и эффекты, Display и CanvasLayer выводят интерфейс.
@@ -96,6 +103,8 @@ K-31 подходит для коротких очередей. На дальн�
 
 ### Проверка кампании
 
+Для повторения ракурсов из галереи выполните `Build\Breakwater.exe -inspectStation -gallery -screen-fullscreen 0 -screen-width 1600 -screen-height 900`. Результат будет в `Shots/Marine`. Режим автоматически завершит игру после записи кадров.
+
 Для автоматических проверок из корня проекта на Windows установите Python 3.10 или новее. Скрипт использует стандартную библиотеку. Предварительно соберите игру.
 
 ```powershell
@@ -107,6 +116,6 @@ python Tools/check_campaign.py --suite bench
 
 Для записи кадров создайте папку `Logs` и запустите `Build\Breakwater.exe -inspectStation -campaign -antenna -screen-fullscreen 0 -screen-width 1600 -screen-height 900 -logFile Logs/voyage.log`. Кадры сохраняются в `Shots`. Флаги `-reverse`, `-skipPumps`, `-rescue`, `-veteran`, `-close`, `-east`, `-cut` меняют сценарий. Для отдельной проверки второй и третьей глав замените `-campaign` на `-tour`. Автотесты используют отдельный профиль сохранений.
 
-[План развития](docs/ROADMAP-2.0.md) · [Результаты тестов](docs/TESTS-2.0.md) · [Источники материалов и лицензии](Licenses/Credits.md)
+[Обновление 3.0](docs/RELEASE-3.0.md) · [Результаты тестов](docs/TESTS-3.0.md) · [Источники материалов и лицензии](Licenses/Credits.md)
 
 

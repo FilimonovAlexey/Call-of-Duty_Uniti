@@ -10,6 +10,7 @@
 *.glb binary
 *.anim text eol=lf
 *.hdr binary
+*.exr binary
 *.jpg binary
 *.png binary
 *.ttf binary

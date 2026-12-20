@@ -17,7 +17,7 @@ public partial class Operation
     readonly List<Layer> layers=new();
     int index,previous;
     Transform Child(string name,Transform p){
-        var obj=new GameObject(name,typeof(RectTransform)){layer=8};
+        var obj=new GameObject(name,typeof(RectTransform)){layer=5};
         obj.transform.SetParent(p,false);return obj.transform;
     }
     Layer Region(bool lettering,float x,float y,float w,float h,float angle=0){
@@ -74,8 +74,7 @@ public partial class Operation
         if(!view||!fade)return;
         if(!canvas){
             canvas=Child("Tactical display",null).gameObject.AddComponent<Canvas>();
-            canvas.renderMode=RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera=view;canvas.planeDistance=.021f;
+            canvas.renderMode=RenderMode.ScreenSpaceOverlay;
             canvas.sortingOrder=300;canvas.pixelPerfect=false;
         }
         index=0;

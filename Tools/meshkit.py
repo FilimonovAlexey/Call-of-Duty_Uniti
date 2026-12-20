@@ -82,7 +82,7 @@ def export(name,prop=False):
                 lo[i]=min(lo[i],pos[i]);hi[i]=max(hi[i],pos[i])
         ns=[(norm@n.vector).normalized() for n in me.corner_normals]
         for tri in me.loop_triangles:
-            sub=name if prop else me.materials[tri.material_index].name
+            sub=prop if isinstance(prop,str) else name if prop else me.materials[tri.material_index].name
             ix=subs.setdefault(sub,[])
             axis=max(range(3),key=lambda i:abs((norm@tri.normal)[i]))
             for j in (tri.loops[0],tri.loops[2],tri.loops[1]):

@@ -26,6 +26,15 @@
 - Груз и оборудование [Old Military Crate](https://polyhaven.com/a/old_military_crate), [Barrel 03](https://polyhaven.com/a/barrel_03), [Propane Tank](https://polyhaven.com/a/propane_tank), [Industrial Container](https://polyhaven.com/a/industrial_pastic_container), [Portable Generator](https://polyhaven.com/a/portable_generator), [Power Box 01](https://polyhaven.com/a/power_box_01), [Utility Box 02](https://polyhaven.com/a/utility_box_02), [Concrete Road Barrier 02](https://polyhaven.com/a/concrete_road_barrier_02).
 - Поверхности [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008), [Concrete Floor Worn 02](https://polyhaven.com/a/concrete_floor_worn_02), [Hangar Concrete Floor](https://polyhaven.com/a/hangar_concrete_floor), [Rusty Metal 04](https://polyhaven.com/a/rusty_metal_04), [Metal Plate 02](https://polyhaven.com/a/metal_plate_02), [Box Profile Metal Sheet](https://polyhaven.com/a/box_profile_metal_sheet), [Corrugated Iron 02](https://polyhaven.com/a/corrugated_iron_02), [Denim Fabric 05](https://polyhaven.com/a/denim_fabric_05), [Leather White](https://polyhaven.com/a/leather_white).
 
+## Морское оборудование и скалы в 3.0
+
+Модели закрытой спасательной шлюпки, лебёдки, блока манометров и манжеты созданы для «Волнолома» в Blender. Исходная сцена находится в `Tools/Marine.blend`, скрипт сборки в `Tools/marine.py`.
+
+Из [Poly Haven](https://polyhaven.com/license) взяты ресурсы CC0.
+
+- Модели [Coast Rocks 02](https://polyhaven.com/a/coast_rocks_02), [Boulder 01](https://polyhaven.com/a/boulder_01), [Rock 07](https://polyhaven.com/a/rock_07), [Lifebuoy](https://polyhaven.com/a/lifebuoy) и [Tool Cart](https://polyhaven.com/a/tool_cart). Для игры подготовлены два уровня детализации каждой модели.
+- Наборы текстур [Rock Face 03](https://polyhaven.com/a/rock_face_03), [Blue Metal Plate](https://polyhaven.com/a/blue_metal_plate) и [Rusty Painted Metal](https://polyhaven.com/a/rusty_painted_metal). Карта эмали получена из синей металлической пластины. Каналы карт материалов преобразованы для Unity URP.
+
 ## Звук и шрифты
 
 - Kenney, CC0. Из наборов [Impact Sounds](https://kenney.nl/assets/impact-sounds), [Sci-fi Sounds](https://kenney.nl/assets/sci-fi-sounds) и [Interface Sounds](https://kenney.nl/assets/interface-sounds) взяты шаги, звуки металла, взрывы и электронные сигналы. В выстрелах используется один металлический удар. Прибой, музыка, шум винта и остальные слои выстрелов синтезированы в Tools/prepare.py.

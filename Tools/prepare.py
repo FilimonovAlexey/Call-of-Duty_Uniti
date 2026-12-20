@@ -1,5 +1,5 @@
 """Prepare fonts, PBR sources and layered game audio from the cached downloads."""
-from fetch import work, sounds, props, textures, fonts, Path
+from fetch import work, sounds, props, textures, fonts, Path, marine_props
 import zipfile
 from shutil import copyfile
 from fontTools.ttLib import TTFont
@@ -24,10 +24,10 @@ for family,key,w in [('oswald','Heading',650),('inter','Body',590),('ibmplexmono
     else:copyfile(src,res/(key+'.ttf'))
     copyfile(src.parent/'OFL.txt',legal/(family+'-OFL.txt'))
 
-for name in list(textures)+props:
+for name in list(textures)+props+marine_props:
 
     for tag,part in [('Diffuse','diff'),('nor_gl','nor_gl'),('arm','arm')]:
-        src=next((work/name/'textures').glob('*_'+part+'_*.jpg')) if name in props else work/name/(tag+'.jpg')
+        src=next((work/name/'textures').glob('*_'+part+'_*.jpg')) if name in props+marine_props else work/name/(tag+'.jpg')
         copyfile(src,art/(name+'_'+part+'.jpg'))
 clips={}
 for n in sounds:

@@ -13,7 +13,7 @@ public partial class Operation
             grade.colorFilter.Override(Color.white);grade.saturation.Override(-8);
         }
         bool night=chapter==1;
-        sun.transform.rotation=chapter==2?Quaternion.Euler(14,-123,0):Quaternion.Euler(16,154,0);
+        sun.transform.rotation=chapter==2?Quaternion.Euler(10,-124,0):night?Quaternion.Euler(19,-157,0):Quaternion.Euler(16,154,0);
         RenderSettings.ambientSkyColor=night?new Color(.35f,.48f,.65f):new Color(.64f,.73f,.83f);
         RenderSettings.ambientEquatorColor=night?new Color(.27f,.33f,.47f):new Color(.46f,.55f,.67f);
         RenderSettings.ambientGroundColor=night?new Color(.07f,.12f,.21f):new Color(.31f,.33f,.38f);
@@ -29,19 +29,18 @@ public partial class Operation
         if(chapter==0)return;
         if(chapter==1){
             beacon.rotation=Quaternion.Euler(5,97+Time.time*34,0);
-            sun.intensity=nightVision?2.78f:.8f;
+            sun.intensity=.97f;
             if(grade){
-                grade.postExposure.value=nightVision?1.55f:.82f;
-                grade.saturation.value=nightVision?-65:-8;
-                grade.colorFilter.value=nightVision?new Color(.58f,1,.75f):Color.white;
+                grade.postExposure.value=Damp(grade.postExposure.value,nightVision?2.12f:.88f,12);
+                grade.saturation.value=Damp(grade.saturation.value,nightVision?-72:-8,12);
+                grade.colorFilter.value=Color.Lerp(grade.colorFilter.value,nightVision?new Color(.47f,1,.67f):Color.white,1-Exp(-13*Dt));
             }
-            sun.color=nightVision?new Color(.48f,1,.72f):new Color(.47f,.66f,1);
-            RenderSettings.fogDensity=nightVision?.0081f:.015f;
-            RenderSettings.fogColor=nightVision?new Color(.09f,.34f,.25f):new Color(.104f,.181f,.285f);
-            if(nightVision&&mode==Mode.Live)Shader.SetGlobalFloat("_SkyFire",.08f);
+            sun.color=new Color(.47f,.66f,1);
+            RenderSettings.fogDensity=.0105f+storm*.009f;
+            RenderSettings.fogColor=new Color(.104f,.181f,.285f);
         }else{
             sun.intensity=3.15f;sun.color=new Color(1,.637f,.396f);
-            RenderSettings.fogDensity=.0068f;RenderSettings.fogColor=new Color(.85f,.72f,.68f);
+            RenderSettings.fogDensity=.0054f+storm*.008f;RenderSettings.fogColor=new Color(.85f,.72f,.68f);
         }
     }
     void StartSequence(int n){

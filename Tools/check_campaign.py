@@ -36,10 +36,17 @@ def run(test):
         data = file.read_text(encoding="utf-8", errors="replace")
         errors = re.findall(r"^.*(?:Exception:|FAILED|Shader error|NullReferenceException).*", data, re.M)
         missing = [s for s in checks if s not in data]
+        if bench:
+            for chapter in range(3):
+                for preset in range(3):
+                    for kind, expected in (("BENCH", 3), ("DRAWN", 1)):
+                        pattern = rf"^{kind} {chapter} [^\n]*?\bpreset={preset}\b"
+                        actual = len(re.findall(pattern, data, re.M))
+                        if actual != expected:
+                            missing.append(f"{kind} {chapter} preset={preset} {actual}/{expected}")
         ok = result.returncode == 0 and not errors and not missing
         print(name, "PASS" if ok else "FAIL", " ".join(missing + errors[:2]), flush=True)
         if bench:
-            ok = ok and data.count("BENCH ") == 27
             print("\n".join(x for x in data.splitlines() if x.startswith("BENCH ")), flush=True)
         return ok
     except subprocess.TimeoutExpired:
