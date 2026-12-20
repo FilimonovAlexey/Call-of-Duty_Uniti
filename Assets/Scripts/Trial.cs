@@ -34,15 +34,32 @@ public partial class Operation
     {
         shotsPath=Directory.GetParent(Application.dataPath).Parent.FullName+"/Shots/";
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-reverse")>=0)shotsPath+="Reverse/";
+        if(HasArg("-veteran"))shotsPath+="Veteran/";
         Directory.CreateDirectory(shotsPath);
         Application.targetFrameRate=90;
         Random.InitState(97);
         yield return new WaitForSecondsRealtime(1.3f);
         if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")<0)yield return Capture("01-Menu");
-        Veteran=false;NewRun();
-        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-gear")>=0){
+        Veteran=HasArg("-veteran");NewRun();
+        if(HasArg("-gear")){
+            EndMovie();ResetPilot(V(0,.04f,-4),0);
+            yard=archive=true;
             yield return InspectGear();Application.Quit();yield break;
         }
+        if(HasArg("-reverse"))EndMovie();
+        else {
+            yield return new WaitForSeconds(2.2f);yield return Capture("15-Approach");
+            yield return new WaitForSeconds(3.56f);yield return Capture("16-Block");
+            while(mode==Mode.Film)yield return null;
+        }
+        yield return Capture("17-Intake");
+        yield return ServiceTrial();
+        if(!yard||mode!=Mode.Live){
+            Debug.LogError("INTAKE FAILED "+mode+" "+Location);
+            yield return Capture("Blocked");Application.Quit();yield break;
+        }
+        autoYaw=autoPitch=0;autoMove=Vector2.zero;autoSprint=autoFire=autoAim=autoInteract=false;
+        if(rounds<current.capacity){autoReload=true;yield return null;autoReload=false;yield return new WaitForSeconds(2.36f);}
         yield return new WaitForSecondsRealtime(.45f);
         yield return Capture("02-Deck");
         autoAim=true;autoPitch=-5;autoYaw=-3;
@@ -84,7 +101,7 @@ public partial class Operation
         yield return null;autoThrow=false;
         bool restored=false,linkShot=false;
         bool[] snapped=new bool[6];
-        while(Time.realtimeSinceStartup-start<120&&mode==Mode.Live){
+        while(Time.realtimeSinceStartup-start<155&&mode==Mode.Live){
             frame++;
             if(frame%160==0)Debug.Log($"ROUTE {n} {Location}  {kills} kills  {rounds}/{reserve} ammo  {flags} flags  {download} signal  {hp} hp");
             if(!restored&&flags==(reverse?2:1)){
@@ -131,10 +148,86 @@ public partial class Operation
             }
             yield return null;
         }
-        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured} soldiers={personnel} covers={coverMoves} radio={radioCalls} flanks={flanks} intercepted={ambushed}");
+        if(mode==Mode.Film){
+            yield return new WaitForSeconds(1.49f);yield return Capture("23-Rescue");
+            yield return new WaitForSeconds(2.88f);yield return Capture("24-Departure");
+            while(mode==Mode.Film)yield return null;
+        }
+        Debug.Log($"RESULT {mode} {Location} kills={kills} flags={flags} shots={shots} hits={hits} seconds={run:F1} route={n} frames={frame} checkpoint={restored} linked={captured} soldiers={personnel} covers={coverMoves} radio={radioCalls} flanks={flanks} intercepted={ambushed} archive={archive} pumps={pumps} broken={broken} profile={quality} veteran={Veteran} avgFPS={frame/(Time.realtimeSinceStartup-start):F1}");
+        if(mode!=Mode.Clear||!archive||pumps==reverse||broken==0||!restored||flags!=7)Debug.LogError("MISSION CHECK FAILED");
         yield return new WaitForSecondsRealtime(1.7f);yield return Capture("12-Final");
         yield return new WaitForSecondsRealtime(.34f);
         Application.Quit();
+    }
+
+    static bool HasArg(string flag)=>System.Array.IndexOf(System.Environment.GetCommandLineArgs(),flag)>=0;
+    IEnumerator ServiceTrial(){
+        bool reverse=HasArg("-reverse");
+        var path=reverse?new[]{V(-11,0,-42),V(-11,0,-37.5f),V(-11,0,-30),V(-10.45f,0,-25.65f),
+            V(-10.45f,0,-30),V(0,0,-30),V(0,0,-13),V(0,0,-5.1f)}
+            :new[]{V(0,0,-35.93f),V(0,0,-30),V(-10.45f,0,-30),V(-10.45f,0,-25.65f),
+            V(-6,0,-25.35f),V(0,0,-25.1f),V(10.45f,0,-25.65f),V(0,0,-25.1f),V(0,0,-13),V(0,0,-5.1f)};
+        int n=0,frames=0;
+        bool interior=false,glass=false,valves=false,film=false;
+        float deadline=Time.realtimeSinceStartup+66;
+        while(n<path.Length&&Time.realtimeSinceStartup<deadline){
+            if(mode==Mode.Film){
+                if(!film){
+                    film=true;autoFire=autoInteract=false;autoMove=Vector2.zero;
+                    if(reverse)EndMovie();
+                    else{
+                        yield return new WaitForSeconds(1.01f);yield return Capture("19-Recorder");
+                        yield return new WaitForSeconds(4.82f);yield return Capture("20-Pump");
+                    }
+                }
+                yield return null;continue;
+            }
+            if(mode!=Mode.Live)break;
+            Vector3 travel=path[n]-Location;travel.y=0;
+            if(frames++%155==0)Debug.Log($"SERVICE {n} {Location} archive={archive} pump={pumps} cover={broken} hp={hp} use={near}");
+            bool atGoal=n==3&&!archive||!reverse&&n==6&&!pumps;
+            Vector3 look=atGoal&&travel.magnitude<.7f?(n==3?recorder:ballast).position+up*1.27f-Eye:travel;
+            autoFire=autoAim=autoInteract=false;
+            autoSprint=true;
+            float nearest=28;
+            foreach(var g in patrols){
+                if(g.life<=0)continue;
+                Vector3 v=g.Center-Eye;
+                if(v.magnitude>nearest||Physics.Linecast(Eye,g.Center,Walls))continue;
+                nearest=v.magnitude;look=v;autoFire=autoAim=true;
+            }
+            bool breakIt=reverse&&n==1||!reverse&&(n==4||n==5);
+            if(!autoFire&&breakIt&&travel.magnitude<.55f){
+                foreach(var b in panels){
+                    if(!b.t.gameObject.activeSelf)continue;
+                    var diff=b.t.position-Location;
+                    if(diff.magnitude>(reverse?4:4.72f)||!reverse&&diff.x<0)continue;
+                    look=b.t.position+up*1.35f-Eye;autoFire=true;break;
+                }
+            }
+            if(!autoFire&&travel.magnitude<.45f){
+                if(atGoal)autoInteract=true;
+                else{n++;continue;}
+            }
+            if(look.sqrMagnitude>.001f){
+                autoYaw=Atan2(look.x,look.z)*Rad2Deg;
+                autoPitch=-Asin(look.normalized.y)*Rad2Deg;
+            }
+            autoSprint=!autoFire&&travel.magnitude>1.75f;
+            Vector3 local=Quaternion.Euler(0,-autoYaw,0)*travel;
+            autoMove=travel.magnitude<.35f||autoFire?Vector2.zero:Vector2.ClampMagnitude(new Vector2(local.x,local.z),1);
+            if(!interior&&n==1&&Location.z> -34){interior=true;yield return Capture("18-Corridor");}
+            if(!glass&&breakIt&&autoFire&&!autoAim){glass=true;yield return Capture("21-Breach");}
+            if(!valves&&pumps){
+                valves=true;yield return Capture("22-Reserve");
+                // Roundtrip through the same payload used by the live PlayerPrefs save.
+                saved=JsonUtility.FromJson<Record>(JsonUtility.ToJson(saved));Resume();
+                if(!archive||!pumps||broken==0)Debug.LogError("Checkpoint persistence failed");
+                Debug.Log($"RECOVERED pumps={pumps} broken={broken} at={Location}");
+            }
+            yield return null;
+        }
+        Debug.Log($"SERVICE END {mode} {Location} yard={yard} archive={archive} pumps={pumps} broken={broken}");
     }
 
     IEnumerator InspectGear(){
@@ -180,7 +273,14 @@ public partial class Operation
         autoSprint=true;autoMove=Vector2.up;yield return new WaitForSeconds(.31f);
         yield return Capture("Sprint");
         autoSprint=false;autoMove=Vector2.zero;
-        if(mask!=255||!full||!climbed||radioCalls==0||coverMoves==0)Debug.LogError("Equipment test failed");
+        var board=panels.First(b=>!b.glass&&b.t.position.z>0);
+        bool solid=board.collider.enabled&&board.collider.gameObject.activeInHierarchy;
+        Blast(board.t.position+up*1.37f-Vector3.forward*1.16f,6);
+        bool burst=solid&&!board.collider.gameObject.activeInHierarchy;
+        RestoreBarriers();Physics.SyncTransforms();
+        bool reset=board.collider.gameObject.activeInHierarchy;
+        Debug.Log($"BLAST destroyed={burst} restored={reset}");
+        if(mask!=255||!full||!climbed||radioCalls==0||coverMoves==0||!burst||!reset)Debug.LogError("Equipment test failed");
         Debug.Log($"GEAR mask={mask} bolt={full} vault={climbed} at={landing} contacts={radioCalls} reposition={coverMoves}");
     }
 }

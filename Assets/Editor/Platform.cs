@@ -59,7 +59,8 @@ public static partial class StationBuilder
         SurfaceDeck("Hangar",V(0,0,59),20,10,0);
         SurfaceDeck("Pad",V(0,0,83),25,24,1.75f);
         var s=new Section("Deck fittings",station);
-        Rail(s,V(-22,0,-9),V(22,0,-9));
+        Rail(s,V(-22,0,-9),V(-18,0,-9));
+        Rail(s,V(18,0,-9),V(22,0,-9));
         foreach(int d in signs){
             Rail(s,V(d*22,0,-9),V(d*22,0,54));
             Rail(s,V(d*22,0,54),V(d*9.9f,0,54));
@@ -96,7 +97,7 @@ public static partial class StationBuilder
         s.Box("PaintLine",V(0,1.772f,83),V(4.6f,.02f,.94f));
         foreach(int d in signs)s.Box("PaintLine",V(2.3f*d,1.77f,83),V(1,.02f,7));
         s.Finish();
-        Cargo(); Control(); Skyline();
+        Cargo(); Control(); Services(); Skyline();
     }
     static void Container(string name,float x,float z,float rot,string paint,int code,float y=0){
         var s=new Section("Cargo "+name,station,V(x,y,z),rot);

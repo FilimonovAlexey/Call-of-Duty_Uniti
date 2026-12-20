@@ -36,4 +36,7 @@ pack("Breakwater-Windows-x64.zip",[build],build,["Breakwater.exe","UnityPlayer.d
 pack("Breakwater-Unity.zip",["Assets","ProjectSettings","Tools","Packages","Licenses","docs/screenshots","README.md",".gitignore",".gitattributes"],Path("."),
     ["Assets/Scenes/Breakwater.unity","Tools/Breakwater.blend","Tools/Armoury.blend","Tools/Rigs/arms.rig",
      "Assets/Station/run_rifle.anim","Tools/Rigs/figure.rig","Packages/manifest.json","ProjectSettings/ProjectVersion.txt",
+     "Assets/Station/Service block.asset","Assets/Station/Lifeboat.asset","Assets/Editor/Intake.cs",
+     "Assets/Scripts/Recovery.cs","Assets/Scripts/Direction.cs","Assets/Scripts/Storm.cs","Assets/Scripts/Breach.cs",
+     "Assets/Resources/Sound/VOLogbook.ogg","Assets/Resources/Sound/VOSafe.ogg","Assets/Resources/Sound/VOLost.ogg",
      *screenshots])

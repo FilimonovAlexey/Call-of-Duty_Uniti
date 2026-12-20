@@ -24,12 +24,12 @@ public partial class Operation : MonoBehaviour
         mirror.nearClipPlane=.08f;mirror.farClipPlane=220;mirror.cullingMask=~((1<<8)|(1<<9)|(1<<10));
         var data=mirror.GetUniversalAdditionalCameraData();data.renderPostProcessing=false;data.renderShadows=false;
         data.requiresColorOption=CameraOverrideOption.Off;
-        reflection=new RenderTexture(960,540,24,RenderTextureFormat.DefaultHDR);
-        mirror.targetTexture=reflection;Shader.SetGlobalTexture("_Mirror",reflection);
+        mirror.enabled=false;
     }
     void LateUpdate(){
         if(!mirror)return;
         PaintHud();
+        mirror.enabled=quality!=2&&Time.timeScale>0;
         foreach(var pair in lettering)pair.Value.mainTexture=pair.Key.material.mainTexture;
         var t=view.transform;
         mirror.transform.position=Vector3.Reflect(t.position,Vector3.up)+Vector3.up*(t.position.z>69?3.5f:0);
@@ -37,6 +37,8 @@ public partial class Operation : MonoBehaviour
         mirror.fieldOfView=view.fieldOfView;mirror.aspect=view.aspect;
     }
     void OnDestroy(){
+        FreeWeather();
+        if(mirror)Destroy(mirror.gameObject);
         foreach(var pair in lettering)Destroy(pair.Value);
         if(reflection){if(mirror)mirror.targetTexture=null;reflection.Release();Destroy(reflection);}
     }

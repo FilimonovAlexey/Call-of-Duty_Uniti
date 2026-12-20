@@ -26,29 +26,33 @@ public partial class Operation
         var s=voices[voiceIndex++%voices.Length];
         s.transform.position=p;s.pitch=pitch;s.clip=sounds[id];s.volume=volume;s.Play();
     }
+    readonly Light[] flashes=new Light[5];
+    readonly LineRenderer[] traces=new LineRenderer[32];
+    readonly float[] flashEnd=new float[5],traceEnd=new float[32];
+    int flashCursor,traceCursor;
     void Mix(){
+        for(int i=0;i<traces.Length;i++)if(traces[i]&&traceEnd[i]<Time.time&&traces[i].enabled)traces[i].enabled=false;
+        for(int i=0;i<flashes.Length;i++)if(flashes[i]&&flashEnd[i]<Time.time&&flashes[i].enabled)flashes[i].enabled=false;
         rotor.transform.position=helicopter.position;
         float a=0;
         if(mode==Mode.Live)foreach(var d in swarm)if(d.hp>0&&d.alert&&Vector3.Distance(Eye,d.t.position)<26)a=1;
         if(mode==Mode.Live)foreach(var g in patrols)if(g.life>0&&g.seen)a=1;
         pressure=Damp(pressure,Defending?1:a,1.5f);
-        music.volume=Damp(music.volume,mode==Mode.Brief?.49f:mode==Mode.Clear?.58f:.29f,2);
-        drums.volume=.27f*pressure;rotor.volume=mode==Mode.Brief?.3f:.68f;
+        float duck=captionLife>0?.48f:1;
+        music.volume=Damp(music.volume,(mode==Mode.Brief?.49f:mode==Mode.Clear?.58f:.29f)*duck,2);
+        drums.volume=.27f*pressure*duck;rotor.volume=(mode==Mode.Brief?.3f:.61f)*duck;
         if(Dt<=0)return;
+        fireBudget+=Dt*48;
+        if(fireBudget<1)return;
+        fireBudget%=1;
         foreach(var t in flames){
             var p=t.position;
             float size=2.52f+.63f*Sin(Time.time*9.6f+p.x);
             Emit(sparks,p,V(-1.3f,5,0)+Random.insideUnitSphere,new Color(1,.31f,.036f,.9f),size,.49f);
             Emit(sparks,p,V(-.53f,3,0),new Color(1,.66f,.14f),size*.75f,.38f);
-            if(Random.value<12*Dt)Emit(haze,p+up*1.63f,V(-2.5f,4,1)+Random.insideUnitSphere,new Color(.47f,.32f,.28f,.1f),4.3f,3);
+            if(Random.value<.25f)Emit(haze,p+up*1.63f,V(-2.5f,4,1)+Random.insideUnitSphere,new Color(.47f,.32f,.28f,.1f),4.3f,3);
         }
-        // Windblown spray drifts through the floodlights.
-        for(int i=0;i<3;i++){
-            var p=Eye+Random.onUnitSphere*Random.Range(4,24);
-            p.y=Random.Range(.03f,5.6f);
-            Emit(streaks,p,V(-2.45f,-1.43f,.26f),new Color(.85f,.91f,1,.37f),.032f,1.48f);
-        }
-        if(Random.value<13*Dt)Emit(haze,V(Random.Range(-19f,22f),Random.Range(.1f,.45f),Random.Range(-3,74)),
+        if(Random.value<.27f)Emit(haze,V(Random.Range(-19f,22f),Random.Range(.1f,.45f),Random.Range(-3,74)),
            V(-1.71f,.22f,.52f),new Color(.61f,.83f,.91f,.067f),Random.Range(3.5f,8.1f),4.3f);
     }
     void InitFX(Transform[] all){
@@ -105,9 +109,12 @@ public partial class Operation
             Emit(sparks,p+f*size*.46f,f*size+up,new Color(1,Random.Range(.21f,.69f),.069f),size*1.5f,.37f);
             Emit(haze,p+f*size,V(-1.3f,1.8f,0)+f,new Color(.62f,.45f,.31f,.38f),size*1.67f,1.61f);
         }
-        var flash=new GameObject("Detonation").AddComponent<Light>();
+        int id=flashCursor++%flashes.Length;
+        var flash=flashes[id];
+        if(!flash)flash=flashes[id]=new GameObject("Detonation").AddComponent<Light>();
+        flash.enabled=true;flashEnd[id]=Time.time+.109f;
         flash.type=LightType.Point;flash.transform.position=p;flash.color=new Color(1,.32f,.049f);
-        flash.range=10*size;flash.intensity=125*size;Destroy(flash.gameObject,.109f);
+        flash.range=10*size;flash.intensity=125*size;
     }
     LineRenderer Line(Transform parent,Color c,float width){
         var obj=new GameObject("Optical trace"){layer=10};obj.transform.SetParent(parent,false);
@@ -116,8 +123,11 @@ public partial class Operation
         l.positionCount=2;return l;
     }
     void Trace(Vector3 a,Vector3 b,Color c,float width,float time){
-        var l=Line(null,c,width);l.SetPosition(0,a);l.SetPosition(1,b);
-        Destroy(l.gameObject,time);
+        int id=traceCursor++%traces.Length;
+        var l=traces[id];
+        if(!l)l=traces[id]=Line(transform,c,width);
+        l.enabled=true;l.startColor=c;l.endColor=c;l.widthMultiplier=width;
+        l.SetPosition(0,a);l.SetPosition(1,b);traceEnd[id]=Time.time+time;
     }
 }
 

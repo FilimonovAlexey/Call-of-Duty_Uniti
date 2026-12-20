@@ -8,25 +8,29 @@ public partial class Operation
     // One scratch buffer is shared by all the path queries on the main thread.
     sealed class DeckPaths
     {
-        const int Width=45, Count=Width*105;
+        const int Width=45, Depth=141, Count=Width*Depth;
         readonly bool[] open=new bool[Count];
         readonly Vector3[] point=new Vector3[Count];
         readonly int[] queue=new int[Count],parents=new int[Count],distance=new int[Count];
         static readonly int[] edges={-Width,Width,1,-1};
         bool raised;
-        static int Cell(Vector3 p)=>Clamp(RoundToInt(p.z)+9,1,103)*Width+Clamp(RoundToInt(p.x)+22,1,43);
+        static int Cell(Vector3 p)=>Clamp(RoundToInt(p.z)+45,1,Depth-2)*Width+Clamp(RoundToInt(p.x)+22,1,43);
         public static float Ground(float z)=>Clamp((z-64)*.25f,0,1.75f);
         public DeckPaths(){
             for(int i=0;i<Count;i++){
-                int x=i%Width-22,z=i/Width-9;
+                int x=i%Width-22,z=i/Width-45;
                 point[i]=V(x,Ground(z)+.026f,z);
-                if(z<=-9||z>=95||Abs(x)>(z<54?21:z<64?9:z<=71?5:11))continue;
+                if(z<=-45||z>=95||Abs(x)>(z< -9?17:z<54?21:z<64?9:z<=71?5:11))continue;
                 Probe(i);
             }
         }
         void Probe(int i){
             var p=point[i];
             open[i]=!Physics.CheckCapsule(p+up*.46f,p+up*1.45f,.335f,Walls,QueryTriggerInteraction.Ignore);
+        }
+        public void Refresh(Vector3 p,int radius){
+            for(int z=-radius;z<=radius;z++)
+                for(int x=-radius;x<=radius;x++)Probe(Cell(p+V(x,0,z)));
         }
         public void Gate(bool state){
             if(raised==state)return;

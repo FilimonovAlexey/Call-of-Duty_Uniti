@@ -2,6 +2,15 @@
 
 Модели оружия игрока, модулей, снаряжения, дрона и вертолёта созданы для этого проекта в Blender. Скрипты построения находятся в Tools/models.py и Tools/arsenal.py. Архитектура станции и геометрия моря создаются инструментами из Assets/Editor.
 
+## Звук и постановка в версии 1.0
+
+Реплики пилота и механика написаны для «Волнолома» и синтезированы локально с помощью [Piper](https://github.com/OHF-Voice/piper1-gpl). В проект включены готовые записи с обработкой под радиосвязь. Для запуска игры не нужны модели, программы синтеза речи и интернет.
+
+- Пилот использует [ru_RU-denis-medium](https://huggingface.co/rhasspy/piper-voices/blob/929396f9d01ab9078f9c29ef519c25d9d4940258/ru/ru_RU/denis/medium/MODEL_CARD).
+- Механик использует [ru_RU-dmitri-medium](https://huggingface.co/rhasspy/piper-voices/blob/929396f9d01ab9078f9c29ef519c25d9d4940258/ru/ru_RU/dmitri/medium/MODEL_CARD).
+
+В карточках обеих голосовых моделей указана лицензия CC0 для исходных наборов записей. Модели взяты из репозитория [rhasspy/piper-voices](https://huggingface.co/rhasspy/piper-voices/tree/929396f9d01ab9078f9c29ef519c25d9d4940258). Дождь, гром, механизмы, разрушение стекла и щитов синтезированы в `Tools/soundscape.py`. Служебный блок, резервные насосы и катер построены в `Assets/Editor/Intake.cs`.
+
 ## Бойцы, руки и механика оружия в версии 0.3
 
 - [Toolbench, Low-poly Squad Kit 1.0](https://toolbenchdev.com/gamedev/cc0-game-assets/low-poly-squad-kit/). Файлы figure.glb и weapon_rifle.glb, базовая сетка и скелет бойца, винтовка охраны, десять анимаций. Установлены новые материалы, броня, шлем с визором и снаряжение. Анимации конвертированы в клипы Unity. [CC0 1.0](Toolbench-CC0.txt).

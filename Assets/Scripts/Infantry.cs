@@ -97,14 +97,11 @@ public partial class Operation
         if(alert)Ping(g,Location,8);
     }
     void SpawnSquad(){
-        ClearSquad();routes??=new DeckPaths();routes.Gate(Open);
-        if(!Open){
-            if(flags==0){
-                Sentry(Role.Rifle,-2,11);Sentry(Role.Scout,5,15);
-            }
-            if(!Off(0)){Sentry(Role.Rifle,-12,22);Sentry(Role.Controller,-17,29);}
-            if(!Off(1)){Sentry(Role.Scout,12,37);Sentry(Role.Marksman,17,45);}
-            Sentry(Role.Heavy,-3,47);
+        ClearSquad();routes=new DeckPaths();routes.Gate(Open);
+        if(yard)YardGarrison();
+        else{
+            Sentry(Role.Rifle,-1,-27);Sentry(Role.Scout,-12,-21);
+            Sentry(Role.Rifle,9,-28);Sentry(Role.Heavy,2,-14);
         }
     }
     static void Ping(Guard g,Vector3 source,float seconds){

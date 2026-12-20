@@ -68,7 +68,7 @@ public static partial class StationBuilder
         EditorSceneManager.SaveScene(scene,ScenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(ScenePath,true)};
         PlayerSettings.SplashScreen.show=false;
-        PlayerSettings.bundleVersion="0.3.0";
+        PlayerSettings.bundleVersion="1.0.0";
         PlayerSettings.resizableWindow=true;
         PlayerSettings.companyName="Northwake";PlayerSettings.productName="Breakwater";
         PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"com.northwake.breakwater");

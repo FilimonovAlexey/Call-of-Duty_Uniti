@@ -137,7 +137,7 @@ public partial class Operation
                         crit|=weak;contact=true;Damage(d,weak?power*2.35f:power);lethal|=d.hp<=0;
                     }
                 }else if(hit.transform.name=="Fuel")Ignite(hit.transform);
-                else if(i<3)Scar(hit);
+                else if(!Crack(hit.collider,power,end,direction)&&i<3)Scar(hit);
                 if(i<3)Burst(end+hit.normal*.041f,new Color(1,.53f,.21f),crit?10:4);
             }
             if(i<3)Trace(origin,end,new Color(2.9f,1.23f,.39f,.87f),slot==2?.011f:.019f,.039f);

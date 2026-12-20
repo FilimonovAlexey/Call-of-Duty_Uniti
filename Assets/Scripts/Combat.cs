@@ -41,7 +41,7 @@ public partial class Operation
         d.t.gameObject.SetActive(false);
         Destroy(d.t.gameObject,.18f);
         Boom(p,d.heavy?2:1);
-        if(d.guardian)Radio("Дрон сбит. Прикрой посадку в центре круга!");
+        if(d.guardian)Say("Green","Вижу твой маяк. Иду на посадку.");
     }
     void TickCombat()
     {
@@ -170,6 +170,7 @@ public partial class Operation
     void Blast(Vector3 p,float radius){
         Boom(p,2);
         Noise(p,42);
+        Concussion(p,radius);
         foreach(var g in patrols){
             if(g.life<=0)continue;
             float r=Vector3.Distance(p,g.Center);

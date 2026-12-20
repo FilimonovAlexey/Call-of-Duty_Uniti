@@ -82,10 +82,12 @@ public partial class Operation
         uiScale=Min(Screen.width/1440f,Screen.height/900f);W=Screen.width/uiScale;H=Screen.height/uiScale;X=W/2;Y=H/2;
         pointer=mouse!=null?mouse.position.ReadValue()/uiScale:Vector2.zero;pointer.y=H-pointer.y;
         tapped=!automatic&&mouse!=null&&mouse.leftButton.wasPressedThisFrame;
-        if(mode==Mode.Brief)Cover();
+        if(mode==Mode.Film)FilmHud();
+        else if(mode==Mode.Brief)Cover();
         else if(mode==Mode.Live)Hud();
         else if(mode==Mode.Map)Chart();
         else Panel();
+        if(stats)Label($"{displayFPS:F0} FPS   /   {presets[quality]}",W-16,14,14,blue,mono,2);
         for(int j=index;j<previous;j++)layers[j].parent.gameObject.SetActive(false);
         previous=index;
     }

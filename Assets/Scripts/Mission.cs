@@ -8,7 +8,7 @@ using static UnityEngine.Mathf;
 
 public partial class Operation
 {
-    enum Mode { Brief, Live, Map, Paused, Down, Clear }
+    enum Mode { Brief, Live, Map, Paused, Down, Clear, Film }
     Mode mode;
     int flags, checkpoint, kills, shots, hits, savedKills, sortie;
     bool Veteran, automatic, boarded, ambushed;
@@ -20,7 +20,7 @@ public partial class Operation
     int near;
     const int Relay=2;
     readonly Vector3 extraction=new(0,1.75f,83);
-    readonly Vector3 spawn=new(0,.04f,-4);
+    readonly Vector3 spawn=new(0,.04f,-42);
     Keyboard keys=>Keyboard.current;
     Mouse mouse=>Mouse.current;
     bool Pressed(Key k)=>keys!=null&&keys[k].wasPressedThisFrame;
@@ -55,6 +55,7 @@ public partial class Operation
         masterVolume=PlayerPrefs.GetFloat("Volume",.67f);AudioListener.volume=masterVolume;
         Veteran=PlayerPrefs.GetInt("Veteran",0)==1;
         InitPilot();InitFX(all);InitHud();PrepareLabels(level);
+        InitRecovery(level,all);InitWeather(all);
         helicopter=Instantiate(transform.Find("Templates/Petrel"),V(22,17,68),Quaternion.Euler(2,-151,-8));
         mainRotor=helicopter.Find("Rotor");tailRotor=helicopter.Find("Tail");
         SetMode(Mode.Brief);
@@ -65,6 +66,7 @@ public partial class Operation
         mode=m;
         if(m==Mode.Brief){
             ClearSquad();
+            speech.Stop();captionLife=0;movie=0;boat.gameObject.SetActive(false);
             sortie++;
             foreach(var d in swarm)if(d.t)Destroy(d.t.gameObject);
             swarm.Clear();linked=aimed=null;boarded=false;
@@ -76,14 +78,18 @@ public partial class Operation
         bool lockMouse=(m==Mode.Live||m==Mode.Map)&&!automatic;
         Cursor.visible=!lockMouse&&!automatic;
         Cursor.lockState=lockMouse?CursorLockMode.Locked:CursorLockMode.None;
-        gun.gameObject.SetActive(m!=Mode.Brief&&m!=Mode.Clear);
+        gun.gameObject.SetActive(m!=Mode.Brief&&m!=Mode.Clear&&m!=Mode.Film);
         if(m==Mode.Live)ignoreMouse=2;
     }
     void SavePreferences(){
         PlayerPrefs.SetFloat("Sensitivity",sensitivity);PlayerPrefs.SetFloat("Volume",masterVolume);
         PlayerPrefs.SetInt("Veteran",Veteran?1:0); PlayerPrefs.Save();
     }
-    void OnApplicationFocus(bool f){if(!f&&!automatic&&mode==Mode.Live)SetMode(Mode.Paused);}
+    void OnApplicationFocus(bool f){
+        if(f||automatic)return;
+        if(mode==Mode.Live)SetMode(Mode.Paused);
+        else if(mode==Mode.Film){pausedFilm=true;Time.timeScale=0;AudioListener.pause=true;}
+    }
     void OnDisable(){Time.timeScale=1;AudioListener.pause=false;Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
     void Intro(){
         menuTime+=Dt;
@@ -99,21 +105,23 @@ public partial class Operation
         checkpoint=flags=savedKills=kills=shots=hits=captured=0;download=run=0;
         savedPersonnel=personnel=coverMoves=flanks=radioCalls=0;
         clearedPosts.Clear();
-        if(!automatic)SavePreferences();Begin(false);
+        saved=null;
+        if(!automatic){PlayerPrefs.DeleteKey(SaveKey);SavePreferences();}
+        Begin(false);PlayMovie(1);
     }
     void Begin(bool retry)
     {
-        SetMode(Mode.Live);
+        SetMode(Mode.Live);RestoreProgress(retry);captionLife=0;
         flags=checkpoint; kills=savedKills;personnel=savedPersonnel;download=Off(Relay)?1:0;
         ambushed=false;
         foreach(var dent in dents)if(dent)Destroy(dent.gameObject);
         near=-1;hold=egress=0;boarded=false;linked=aimed=null;objective=focusedCache=null;
-        var pos=spawn;
+        var pos=yard?V(0,.06f,-6.3f):pumps?V(10,.06f,-25.7f):archive?V(-10,.06f,-25.7f):spawn;
         if(Open)pos=Off(Relay)?V(0,.07f,61):V(0,.07f,55.5f);
         else if(Off(0))pos=V(-15,.06f,24);
         else if(Off(1))pos=V(14,.06f,39.8f);
         sortie++;
-        ResetPilot(pos,Open||flags==0?0:Off(0)?65:-116);
+        ResetPilot(pos,!yard&&archive?(pumps?-90:90):Open||flags==0?0:Off(0)?65:-116);
         foreach(var d in swarm)if(d.t){d.t.gameObject.SetActive(false);Destroy(d.t.gameObject);}
         swarm.Clear();
         for(int j=0;j<3;j++)terms[j].Find("Online").gameObject.SetActive(!Off(j));
@@ -122,20 +130,12 @@ public partial class Operation
         foreach(var s in supply)s.gameObject.SetActive(true);
         Physics.SyncTransforms();
         SpawnSquad();
-        if(!Open){
-            if(flags==0){
-                Deploy(-1,3.04f,14);
-            }
-            if(!Off(0))Deploy(-13,2.75f,29);
-            if(!Off(1))Deploy(13,2.7f,38);
-            if(flags!=0)Ambush(Off(0)?0:1);
-        }
-        Radio(retry?"Возвращаемся к точке сохранения.": "Отключи оба глушителя. Начни с любого.",retry?"СИСТЕМА":"БОРТ  06");
+        if(retry)Radio("Возвращаемся к точке сохранения.","СИСТЕМА");
     }
     void Ambush(int n){
         float x=n==0?-1:1;
         Deploy(x*7,6,n==0?34:29,false,true);
-        Deploy(x*21,5,n==0?17:50,false,true);
+        if(!pumps||Veteran)Deploy(x*21,5,n==0?17:50,false,true);
     }
     void Intercept(){
         ambushed=true;
@@ -143,11 +143,12 @@ public partial class Operation
         Deploy(-11,5.3f,79,false,true);
         Sentry(Role.Heavy,8,87,true);
         Sentry(Role.Rifle,-7,83,true);
-        Radio("Тяжёлый дрон над площадкой. Бей в оптику!");
+        Say("Guardian","Тяжёлый дрон над площадкой! Бей в оптику!");
     }
     void Checkpoint(){
         checkpoint=flags;savedKills=kills;savedPersonnel=personnel;
         foreach(var g in patrols)if(g.life<=0)clearedPosts.Add(g.home);
+        WriteCheckpoint();
         Sound("confirmation_002",.65f);
     }
     void Radio(string text,string who="БОРТ  06",float time=4.1f){
@@ -163,14 +164,14 @@ public partial class Operation
         if(idx<2){
             Checkpoint();Wave(p,12,4,false);
             if(Open){
-                Radio("Связь есть. Ворота открываются. Войди в рубку 09.");
+                Say("Entry","Есть сигнал. Передай координаты из рубки 09.");
                 Sound("impactMetal_heavy_003",.8f);
             }else{
                 Ambush(idx);
                 Radio("Примени ЭМИ, наведи прицел на дрон и удерживай E.");
             }
         }else{
-            Radio("Передаю координаты. Оставайся в рубке и прикрой канал.");
+            Say("Hold","Держи рубку, пока идёт передача. Атакуют с двух сторон.");
             Deploy(-3,3,70,false,true);
             Sentry(Role.Rifle,1,48,true);Sentry(Role.Scout,2,72,true);
         }
@@ -178,11 +179,12 @@ public partial class Operation
     void Mission(bool interact)
     {
         run+=Dt;
+        IntakeTick();
         gate.localPosition=Vector3.MoveTowards(gate.localPosition,V(0,Open?4.65f:0,54),Dt*2.3f);
         float best=1e6f;
         objective=null;focusedCache=null;
-        int interaction=-1;
-        for(int j=0;j<3;j++){
+        int interaction=ServiceUse();
+        for(int j=0;yard&&j<3;j++){
             if(Off(j)||(j==Relay&&!Open))continue;
             float d=Vector3.Distance(terms[j].position,Location);
             if(d<best){objective=terms[j];best=d;if(d<2.68f)interaction=j;}
@@ -199,20 +201,22 @@ public partial class Operation
         if(near!=interaction||!interact)hold=0;
         near=interaction;
         if(near>=0&&interact&&reload<=0){
-            hold+=Dt/(near==4?.62f:near==3?.43f:1.18f);
+            hold+=Dt/(near==4?.62f:near==3?.43f:near==6?1.85f:1.18f);
             if(hold>=1){
-                if(near==4)Link();
+                if(near>=5)ArchiveAction(near);
+                else if(near==4)Link();
                 else if(near==3){
                     focusedCache.gameObject.SetActive(false);Ammo(true);grenades=3;hp=100;emp=0;
                     Sound("impactMetal_medium_002",.75f);Radio("Боезапас и здоровье восстановлены.","СНАБЖЕНИЕ",2);
                 }
                 else Activate(near);
                 near=-1;hold=0;
+                if(mode!=Mode.Live)return;
             }
         }
         if(Defending&&InRoom){
             float last=download;
-            download=Min(1,download+Dt/17);
+            download=Min(1,download+Dt/(Veteran?25:20));
             if(last<.44f&&download>=.44f){Deploy(0,3.2f,44,true,true);Sentry(Role.Rifle,-1,74,true);}
             if(Done){
                 Checkpoint();Radio("Пакет принят. Выходи на площадку!");
@@ -223,7 +227,7 @@ public partial class Operation
             if(!ambushed)return;
             egress+=Dt;
             if(egress>=12&&!BossAlive&&Vector3.Distance(extraction,Location)<4.7f){
-                boarded=true;SetMode(Mode.Clear);Sound("confirmation_002",.8f);
+                PlayMovie(3);
             }
         }
     }
@@ -232,7 +236,7 @@ public partial class Operation
     void Aircraft(){
         mainRotor.Rotate(0,Dt*1071,0);tailRotor.Rotate(0,Dt*1603,0);
         foreach(var b in blades)b.Rotate(0,0,Dt*19);
-        if(mode==Mode.Brief)return;
+        if(mode==Mode.Brief||mode==Mode.Film)return;
         float u=SmoothStep(0,1,egress/12);
         if(!boarded){
             helicopter.position=Vector3.Lerp(V(42,18,120),extraction+V(0,2.98f,2),u)+up*(.33f*Sin(run*2));
@@ -240,19 +244,21 @@ public partial class Operation
         }else{
             egress+=Dt;
             
-            helicopter.position+=V(-Min(10,egress*.32f),1.85f,1.27f)*Dt;
-            view.transform.position=Vector3.Lerp(view.transform.position,V(9,7.8f,70),1-Exp(-Dt*1.8f));
+            helicopter.position+=V(-3.18f,1.17f,3.23f)*Dt;
+            view.transform.position=Vector3.Lerp(view.transform.position,V(-19,10,78),1-Exp(-Dt*.57f));
             view.transform.rotation=Quaternion.Slerp(view.transform.rotation,Quaternion.LookRotation(helicopter.position-view.transform.position),1-Exp(-Dt*4));
         }
     }
     void Update(){
         if(!view)return;
+        VideoInput();
         if(!automatic){
             bool enter=Pressed(Key.Enter)||Pressed(Key.NumpadEnter);
             if(mode==Mode.Brief){
                 if(Pressed(Key.F1))settings=!settings;
                 if(Pressed(Key.Escape)){if(settings){settings=false;SavePreferences();}else QuitGame();return;}
-                if(!settings&&(enter||Pressed(Key.Space))){NewRun();return;}
+                if(!settings&&saved!=null&&(Pressed(Key.F5)||enter||Pressed(Key.Space))){Resume();return;}
+                if(!settings&&(enter||Pressed(Key.Space)||Pressed(Key.N))){NewRun();return;}
                 if(Pressed(Key.V))Veteran=!Veteran;
             }else if(mode==Mode.Down&& (enter||Pressed(Key.R))){Begin(true);return;}
             else if(mode==Mode.Clear&&enter){SetMode(Mode.Brief);return;}
@@ -266,17 +272,19 @@ public partial class Operation
                 if(!Held(Key.Tab)&&mode==Mode.Map)SetMode(Mode.Live);
             }
         }
+        captionLife=Max(0,captionLife-Dt);
+        if(mode==Mode.Film)TickFilm();
         if(mode==Mode.Brief)Intro();
         if(mode==Mode.Live){
             Pilot();
             if(mode!=Mode.Live)return;
             Mission(automatic?autoInteract:Held(Key.E));
-            TickCombat();
+            if(mode==Mode.Live)TickCombat();
             if(mode==Mode.Live)TrackSquad();
             noticeTime=Max(0,noticeTime-Dt);
         }
         Aircraft();
-        Mix();
+        WeatherTick();Mix();
     }
 }
 

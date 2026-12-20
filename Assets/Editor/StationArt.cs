@@ -115,6 +115,11 @@ using static UnityEngine.Mathf;
             models[id]=(Save(mesh,Gen+id+".asset"),surfaces);
         }
         Store(new Material(Shader.Find("Breakwater/Stencil lettering")),"Stencils");
+        var pane=new Material(Shader.Find("Breakwater/Laminated"));
+        pane.SetTexture("_Grain",Map("concrete_wall_008"));Store(pane,"Laminated");
+        Surface("Resin","DCA270",.05f,.25f,"rusty_metal_04",.42f,.31f);
+        Surface("Petrol","0C686F",.32f,.51f,"leather_white",.55f,.25f);
+        Surface("Night","243544",.35f,.37f,"metal_plate_02",.31f,.27f);
         var sky=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/SeaSky.hdr");
         var skymat=new Material(Shader.Find("Breakwater/Horizon"));skymat.SetTexture("_Sky",sky);Store(skymat,"Horizon");
         var sea=new Material(Shader.Find("Breakwater/Whitecaps"));sea.SetTexture("_Sky",sky);
